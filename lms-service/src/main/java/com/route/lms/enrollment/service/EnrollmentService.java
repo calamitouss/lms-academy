@@ -1,5 +1,7 @@
 package com.route.lms.enrollment.service;
 
+import com.route.lms.certificate.repository.CertificateRepository;
+import com.route.lms.certificate.repository.CertificateRepository.CodeOfEnrollment;
 import com.route.lms.cohort.entity.Cohort;
 import com.route.lms.cohort.entity.CohortStatus;
 import com.route.lms.cohort.repository.CohortRepository;
@@ -43,6 +45,7 @@ public class EnrollmentService {
     private final UserRepository userRepository;
     private final LessonRepository lessonRepository;
     private final LessonProgressRepository progressRepository;
+    private final CertificateRepository certificateRepository;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -97,7 +100,7 @@ public class EnrollmentService {
         enrollment.setStatus(EnrollmentStatus.WITHDRAWN);
     }
 
-    /** Three queries in total, no matter how many enrollments the student has. */
+    /** Four queries in total, no matter how many enrollments the student has. */
     @Transactional(readOnly = true)
     public List<MyEnrollmentResponse> findMine(Long studentId) {
         List<Enrollment> enrollments = enrollmentRepository.findByStudentIdOrderByEnrolledAtDesc(studentId);
@@ -107,6 +110,8 @@ public class EnrollmentService {
         Map<Long, Long> lessonsPerCourse = toMap(lessonRepository.countByCourseIds(
                 enrollments.stream().map(e -> e.getCohort().getCourse().getId()).distinct().toList()));
         Map<Long, Long> completedPerEnrollment = toMap(progressRepository.countByStudentId(studentId));
+        Map<Long, String> certificateCodes = certificateRepository.findCodesByStudentId(studentId).stream()
+                .collect(Collectors.toMap(CodeOfEnrollment::getEnrollmentId, CodeOfEnrollment::getCode));
 
         return enrollments.stream().map(e -> {
             Cohort cohort = e.getCohort();
@@ -114,7 +119,7 @@ public class EnrollmentService {
                     completedPerEnrollment.getOrDefault(e.getId(), 0L),
                     lessonsPerCourse.getOrDefault(cohort.getCourse().getId(), 0L));
             return new MyEnrollmentResponse(e.getId(), cohort.getId(), cohort.getCourse().getTitle(),
-                    cohort.getName(), e.getStatus(), percent, e.getFinalGrade());
+                    cohort.getName(), e.getStatus(), percent, e.getFinalGrade(), certificateCodes.get(e.getId()));
         }).toList();
     }
 

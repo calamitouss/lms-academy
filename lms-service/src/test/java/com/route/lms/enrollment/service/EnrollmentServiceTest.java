@@ -1,5 +1,6 @@
 package com.route.lms.enrollment.service;
 
+import com.route.lms.certificate.repository.CertificateRepository;
 import com.route.lms.cohort.entity.Cohort;
 import com.route.lms.cohort.entity.CohortStatus;
 import com.route.lms.cohort.repository.CohortRepository;
@@ -49,6 +50,7 @@ class EnrollmentServiceTest {
     @Mock UserRepository userRepository;
     @Mock LessonRepository lessonRepository;
     @Mock LessonProgressRepository progressRepository;
+    @Mock CertificateRepository certificateRepository;
     @Mock ApplicationEventPublisher events;
 
     private EnrollmentService service;
@@ -57,7 +59,7 @@ class EnrollmentServiceTest {
     @BeforeEach
     void everyRulePasses() {
         service = new EnrollmentService(enrollmentRepository, cohortRepository, userRepository, lessonRepository,
-                progressRepository, events, Clock.systemUTC());
+                progressRepository, certificateRepository, events, Clock.systemUTC());
         Course prerequisite = Course.builder().id(PREREQUISITE).title("Java Basics").build();
         Course course = Course.builder().id(COURSE).title("Spring Boot").prerequisite(prerequisite).build();
         cohort = Cohort.builder().id(COHORT).name("Feb 2027").course(course).capacity(2).status(CohortStatus.OPEN).build();

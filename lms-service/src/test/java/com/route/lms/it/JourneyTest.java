@@ -95,7 +95,7 @@ class JourneyTest extends IntegrationTest {
         expectError(409, "COHORT_COMPLETED", grade(monaOpen, omar, "50"));
 
         // Verify the certificate without logging in
-        String code = jdbc.queryForObject("SELECT verification_code FROM certificates", String.class);
+        String code = get("/enrollments/me", mona).body().get(0).get("certificateCode").asText();
         assertThat(code).matches("[A-Z0-9]{8}");
         assertThat(log).contains("Certificate " + code + " issued to Mona Adel for Spring Boot");
         Result certificate = expect(200, get("/certificates/verify/" + code, null));
