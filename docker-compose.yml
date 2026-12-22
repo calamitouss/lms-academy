@@ -1,0 +1,81 @@
+# The whole system: docker compose up
+# All secrets come from .env (copy .env.example to .env first).
+services:
+
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:?set it in .env}
+      # The image creates this user for us at the first start
+      APP_USER: ${DB_USERNAME:?set it in .env}
+      APP_USER_PASSWORD: ${DB_PASSWORD:?set it in .env}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 60          # the first start takes a few minutes
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    # Only a cache: nothing is written to disk and memory is limited
+    command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # Not published to the outside: only lms-service can reach it
+  assistant-service:
+    build: ./assistant-service
+    environment:
+      ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY:?set it in .env}
+      AI_API_KEY: ${AI_API_KEY:-not-set}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com}
+      AI_COMPLETIONS_PATH: ${AI_COMPLETIONS_PATH:-/v1/chat/completions}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+    restart: unless-stopped
+
+  lms-service:
+    build: ./lms-service
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      DB_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:3000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ASSISTANT_URL: http://assistant-service:8081
+      ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY}
+    depends_on:
+      oracle:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # No depends_on for assistant-service: the LMS must work without it
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+    restart: unless-stopped
+
+volumes:
+  oracle-data:
