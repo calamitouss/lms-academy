@@ -16,3 +16,7 @@ app:
   assistant:
     base-url: http://localhost:1
     internal-key: test-key
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
