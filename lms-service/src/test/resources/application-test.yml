@@ -1,0 +1,18 @@
+# Tests never touch the development database: they use the TEST_DB_* values.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:oracle:thin:@//localhost:1521/FREEPDB1}
+    username: ${TEST_DB_USERNAME:lms_test}
+    password: ${TEST_DB_PASSWORD:lms_test}
+
+app:
+  jwt:
+    secret: dGVzdC1vbmx5LXNlY3JldC10ZXN0LW9ubHktc2VjcmV0LXRlc3Qtb25seQ==
+  cors:
+    allowed-origin: http://localhost:3000
+  admin:
+    email: admin@test.com
+    password: Password123
+  assistant:
+    base-url: http://localhost:1
+    internal-key: test-key
