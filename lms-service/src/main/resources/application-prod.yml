@@ -1,0 +1,5 @@
+# The deployed system: no sample data, no SQL in the log
+logging:
+  level:
+    root: INFO
+    org.hibernate.SQL: WARN

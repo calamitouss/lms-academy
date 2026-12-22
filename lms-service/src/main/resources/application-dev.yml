@@ -1,0 +1,5 @@
+# Local development: sample data (DevDataSeeder) and every SQL statement in the log
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    com.route.lms: DEBUG
