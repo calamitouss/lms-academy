@@ -1,0 +1,10 @@
+# only the three services are uploaded, never .env
+/*
+!/vercel.json
+!/frontend
+!/lms-service
+!/assistant-service
+.env*
+node_modules
+dist
+target

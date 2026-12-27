@@ -1,12 +1,10 @@
-# The whole system: docker compose up
-# All secrets come from .env (copy .env.example to .env first).
+# needs a .env file, see .env.example
 services:
 
   oracle:
     image: gvenzl/oracle-free:23-slim
     environment:
       ORACLE_PASSWORD: ${ORACLE_PASSWORD:?set it in .env}
-      # The image creates this user for us at the first start
       APP_USER: ${DB_USERNAME:?set it in .env}
       APP_USER_PASSWORD: ${DB_PASSWORD:?set it in .env}
     volumes:
@@ -15,12 +13,11 @@ services:
       test: ["CMD", "healthcheck.sh"]
       interval: 10s
       timeout: 5s
-      retries: 60          # the first start takes a few minutes
+      retries: 60 # the first start takes minutes
     restart: unless-stopped
 
   redis:
     image: redis:7-alpine
-    # Only a cache: nothing is written to disk and memory is limited
     command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -29,7 +26,7 @@ services:
       retries: 5
     restart: unless-stopped
 
-  # Not published to the outside: only lms-service can reach it
+  # not published, only lms-service needs it
   assistant-service:
     build: ./assistant-service
     environment:
@@ -46,12 +43,11 @@ services:
       start_period: 60s
     restart: unless-stopped
 
+  # not published, nginx passes /api on
   lms-service:
     build: ./lms-service
-    ports:
-      - "8080:8080"
     environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SPRING_PROFILES_ACTIVE: prod # dev would add accounts with a public password
       DB_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
@@ -61,6 +57,9 @@ services:
       CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:3000}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      INSTRUCTOR_NAME: ${INSTRUCTOR_NAME:-LMS Academy}
+      INSTRUCTOR_EMAIL: ${INSTRUCTOR_EMAIL:-}
+      INSTRUCTOR_PASSWORD: ${INSTRUCTOR_PASSWORD:-}
       ASSISTANT_URL: http://assistant-service:8081
       ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY}
     depends_on:
@@ -68,13 +67,24 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    # No depends_on for assistant-service: the LMS must work without it
+    # no depends_on assistant-service: the LMS works without it
     mem_limit: 768m
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
       interval: 15s
       timeout: 5s
       start_period: 90s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${WEB_PORT:-3000}:8080"
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
     restart: unless-stopped
 
 volumes:

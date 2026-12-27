@@ -35,5 +35,12 @@ target/
 *.iml
 # real secrets - never commit
 .env
+.env.*
+!.env.example
+.vercel
 *.log
 !docs/*.log
+
+# tools on my computer
+.claude/
+.impeccable/
