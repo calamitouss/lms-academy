@@ -1,5 +1,5 @@
 server:
-  port: 8081
+  port: ${PORT:8081}
 
 spring:
   application:
@@ -9,9 +9,9 @@ spring:
   http:
     client:
       connect-timeout: 3s
-      read-timeout: 18s       # lms-service waits 20 seconds, so stop a little earlier
+      read-timeout: 18s # lms-service waits 20s
   ai:
-    # Works with OpenAI and with every provider that offers an OpenAI-compatible API (Gemini, Ollama...)
+    # any OpenAI-compatible API
     openai:
       api-key: ${AI_API_KEY:not-set}
       base-url: ${AI_BASE_URL:https://api.openai.com}
@@ -19,10 +19,9 @@ spring:
         completions-path: ${AI_COMPLETIONS_PATH:/v1/chat/completions}
         options:
           model: ${AI_MODEL:gpt-4o-mini}
-          temperature: 0.2    # low = stays close to the lesson text
+          temperature: 0.2
     retry:
-      max-attempts: 1         # a retry would not fit in the 20 seconds
-    # Only chat is used
+      max-attempts: 1 # no time for a retry
     model:
       embedding: none
       image: none

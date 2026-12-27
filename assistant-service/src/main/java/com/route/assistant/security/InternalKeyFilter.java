@@ -14,7 +14,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
-/** Only lms-service knows the secret key. Everybody else gets 401. */
 @Component
 public class InternalKeyFilter extends OncePerRequestFilter {
 
@@ -25,7 +24,6 @@ public class InternalKeyFilter extends OncePerRequestFilter {
         this.expectedKey = internalKey.getBytes(StandardCharsets.UTF_8);
     }
 
-    /** Every path needs the key, except the health check used by Docker. */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return request.getRequestURI().equals("/actuator/health");
@@ -35,7 +33,7 @@ public class InternalKeyFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String key = request.getHeader("X-Internal-Key");
-        // isEqual always takes the same time, so the key cannot be guessed by measuring the answer time
+        // isEqual always takes the same time, so the key cannot be guessed
         if (key == null || !MessageDigest.isEqual(expectedKey, key.getBytes(StandardCharsets.UTF_8))) {
             response.setStatus(HttpStatus.UNAUTHORIZED.value());
             return;

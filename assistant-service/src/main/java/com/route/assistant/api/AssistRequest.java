@@ -6,10 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
-/**
- * The two kinds of requests. "sealed" means no other kind can exist,
- * so the switch in AssistService is checked by the compiler. The JSON field "type" chooses the record.
- */
+// sealed, so the switch in AssistService must handle every type
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
         @JsonSubTypes.Type(value = AssistRequest.LessonQuestion.class, name = "LESSON_QUESTION"),

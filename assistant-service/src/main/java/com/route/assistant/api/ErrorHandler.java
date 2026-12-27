@@ -17,7 +17,6 @@ public class ErrorHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The request is not valid");
     }
 
-    /** Wrong API key, no internet, provider too slow... lms-service turns this into 503 for the student. */
     @ExceptionHandler(RuntimeException.class)
     ProblemDetail providerFailed(RuntimeException ex) {
         log.error("The AI call failed", ex);

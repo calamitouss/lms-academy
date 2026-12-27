@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-/** Turns a request into a prompt and sends it to the AI model. The rules for the AI are in resources/prompts. */
 @Service
 public class AssistService {
 
