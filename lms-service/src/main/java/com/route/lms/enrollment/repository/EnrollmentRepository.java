@@ -18,7 +18,6 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
     boolean existsByStudentIdAndCohortIdAndStatusNot(Long studentId, Long cohortId, EnrollmentStatus status);
 
-    /** Has this student an enrollment with this status in ANY cohort of the course? */
     boolean existsByStudentIdAndCohortCourseIdAndStatus(Long studentId, Long courseId, EnrollmentStatus status);
 
     long countByCohortIdAndStatus(Long cohortId, EnrollmentStatus status);

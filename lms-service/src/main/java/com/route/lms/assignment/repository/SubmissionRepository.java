@@ -16,6 +16,8 @@ import java.util.Optional;
 
 public interface SubmissionRepository extends JpaRepository<Submission, Long> {
 
+    boolean existsByAssignmentId(Long assignmentId);
+
     boolean existsByAssignmentIdAndStudentId(Long assignmentId, Long studentId);
 
     @EntityGraph(attributePaths = {"student", "assignment", "assignment.cohort", "assignment.cohort.course"})
@@ -24,16 +26,19 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     @EntityGraph(attributePaths = {"student", "assignment"})
     Page<Submission> findByAssignmentId(Long assignmentId, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"student", "assignment"})
+    List<Submission> findByAssignmentCohortIdAndStudentId(Long cohortId, Long studentId);
+
     List<Submission> findByAssignmentIdAndStatus(Long assignmentId, SubmissionStatus status);
 
-    /** Only the numbers needed for the final grades, without loading the long texts. */
+    // without the long texts
     @Query("""
             select new com.route.lms.assignment.repository.SubmissionRepository$StudentScore(
                 s.student.id, s.assignment.id, s.finalScore)
             from Submission s where s.assignment.cohort.id = :cohortId and s.finalScore is not null""")
     List<StudentScore> findScoresByCohortId(Long cohortId);
 
-    /** Its own small transaction. Changes nothing if the instructor graded the submission in the meantime. */
+    // does nothing if it was graded in the meantime
     @Modifying
     @Transactional
     @Query("""

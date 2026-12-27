@@ -14,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -22,6 +24,7 @@ public class CohortService {
 
     private final CohortRepository cohortRepository;
     private final CourseRepository courseRepository;
+    private final Clock clock;
 
     @Transactional
     public CohortResponse open(CohortRequest request) {
@@ -29,6 +32,9 @@ public class CohortService {
                 .orElseThrow(() -> BusinessException.notFound("Course", request.courseId()));
         if (course.getStatus() != CourseStatus.PUBLISHED) {
             throw new BusinessException(ErrorCode.COURSE_NOT_PUBLISHED, "The course must be PUBLISHED first");
+        }
+        if (!request.endDate().isAfter(LocalDate.now(clock))) {
+            throw BusinessException.invalidField("endDate", "must be in the future");
         }
         return CohortResponse.from(cohortRepository.save(Cohort.builder()
                 .course(course)
@@ -50,6 +56,11 @@ public class CohortService {
         }
         cohort.setStatus(target);
         return CohortResponse.from(cohort);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CohortResponse> listAll() {
+        return cohortRepository.findAllByOrderByStartDateDesc().stream().map(CohortResponse::from).toList();
     }
 
     @Transactional(readOnly = true)

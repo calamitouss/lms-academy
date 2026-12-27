@@ -7,7 +7,7 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** Created with the Builder pattern: Certificate.builder()...build() (Lombok writes the builder). */
+// Builder: Certificate.builder()
 @Entity
 @Table(name = "certificates")
 @Getter

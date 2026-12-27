@@ -19,7 +19,7 @@ public class FixedPenaltyPolicy implements LatePolicyStrategy {
         return submittedAt.isAfter(assignment.getDueAt());
     }
 
-    /** Example: score 80 with a 10% penalty = 80 x 90 / 100 = 72.00 */
+    // 80 with a 10% penalty = 72
     @Override
     public BigDecimal finalScore(Assignment assignment, BigDecimal score, boolean late) {
         BigDecimal percentKept = late

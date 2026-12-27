@@ -25,7 +25,6 @@ public class LeaderboardService {
     private final CohortRepository cohortRepository;
     private final EnrollmentRepository enrollmentRepository;
 
-    /** Empty until the cohort is closed, because there are no final grades before that. */
     @Transactional(readOnly = true)
     public List<LeaderboardEntry> top(Long cohortId, AuthUser user) {
         Cohort cohort = cohortRepository.findWithCourseById(cohortId)
@@ -40,7 +39,6 @@ public class LeaderboardService {
                 cohortId, EnrollmentStatus.WITHDRAWN));
     }
 
-    /** Best grade first. Students with the same grade are ordered by name. */
     static List<LeaderboardEntry> rank(List<Enrollment> enrollments) {
         List<Enrollment> best = enrollments.stream()
                 .sorted(Comparator.comparing(Enrollment::getFinalGrade).reversed()

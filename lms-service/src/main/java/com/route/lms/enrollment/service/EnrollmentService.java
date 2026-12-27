@@ -20,6 +20,7 @@ import com.route.lms.enrollment.entity.EnrollmentStatus;
 import com.route.lms.enrollment.event.EnrollmentConfirmed;
 import com.route.lms.enrollment.repository.EnrollmentRepository;
 import com.route.lms.progress.repository.LessonProgressRepository;
+import com.route.lms.progress.repository.LessonProgressRepository.CompletedLesson;
 import com.route.lms.progress.service.ProgressCalculator;
 import com.route.lms.user.entity.User;
 import com.route.lms.user.repository.UserRepository;
@@ -49,28 +50,23 @@ public class EnrollmentService {
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    /** The four rules are checked in this order and the first one that fails stops the enrollment. */
     @Transactional
     public EnrollmentResponse enroll(Long cohortId, Long studentId) {
-        Cohort cohort = cohortRepository.findWithCourseById(cohortId)
+        Cohort cohort = cohortRepository.findForEnrollment(cohortId)
                 .orElseThrow(() -> BusinessException.notFound("Cohort", cohortId));
 
-        // 1. The cohort is open
         if (cohort.getStatus() != CohortStatus.OPEN) {
             throw new BusinessException(ErrorCode.COHORT_NOT_OPEN, "This cohort is not open for enrollment");
         }
-        // 2. Not enrolled yet
         if (enrollmentRepository.existsByStudentIdAndCohortId(studentId, cohortId)) {
             throw new BusinessException(ErrorCode.ALREADY_ENROLLED, "You already have an enrollment in this cohort");
         }
-        // 3. The prerequisite course is passed
         Course prerequisite = cohort.getCourse().getPrerequisite();
         if (prerequisite != null && !enrollmentRepository.existsByStudentIdAndCohortCourseIdAndStatus(
                 studentId, prerequisite.getId(), EnrollmentStatus.PASSED)) {
             throw new BusinessException(ErrorCode.PREREQUISITE_NOT_MET,
                     "You must pass \"" + prerequisite.getTitle() + "\" first");
         }
-        // 4. There is a free seat
         if (enrollmentRepository.countByCohortIdAndStatus(cohortId, EnrollmentStatus.ACTIVE) >= cohort.getCapacity()) {
             throw new BusinessException(ErrorCode.COHORT_FULL, "This cohort has no free seats");
         }
@@ -96,11 +92,9 @@ public class EnrollmentService {
         if (enrollment.getStatus() != EnrollmentStatus.ACTIVE) {
             throw new BusinessException(ErrorCode.ENROLLMENT_NOT_ACTIVE, "This enrollment is not active");
         }
-        // A WITHDRAWN enrollment is not counted any more, so the seat is free again
         enrollment.setStatus(EnrollmentStatus.WITHDRAWN);
     }
 
-    /** Four queries in total, no matter how many enrollments the student has. */
     @Transactional(readOnly = true)
     public List<MyEnrollmentResponse> findMine(Long studentId) {
         List<Enrollment> enrollments = enrollmentRepository.findByStudentIdOrderByEnrolledAtDesc(studentId);
@@ -109,17 +103,20 @@ public class EnrollmentService {
         }
         Map<Long, Long> lessonsPerCourse = toMap(lessonRepository.countByCourseIds(
                 enrollments.stream().map(e -> e.getCohort().getCourse().getId()).distinct().toList()));
-        Map<Long, Long> completedPerEnrollment = toMap(progressRepository.countByStudentId(studentId));
+        Map<Long, List<Long>> completedPerEnrollment = progressRepository.findCompletedByStudentId(studentId).stream()
+                .collect(Collectors.groupingBy(CompletedLesson::getEnrollmentId,
+                        Collectors.mapping(CompletedLesson::getLessonId, Collectors.toList())));
         Map<Long, String> certificateCodes = certificateRepository.findCodesByStudentId(studentId).stream()
                 .collect(Collectors.toMap(CodeOfEnrollment::getEnrollmentId, CodeOfEnrollment::getCode));
 
         return enrollments.stream().map(e -> {
             Cohort cohort = e.getCohort();
-            int percent = ProgressCalculator.percent(
-                    completedPerEnrollment.getOrDefault(e.getId(), 0L),
+            List<Long> completedLessonIds = completedPerEnrollment.getOrDefault(e.getId(), List.of());
+            int percent = ProgressCalculator.percent(completedLessonIds.size(),
                     lessonsPerCourse.getOrDefault(cohort.getCourse().getId(), 0L));
-            return new MyEnrollmentResponse(e.getId(), cohort.getId(), cohort.getCourse().getTitle(),
-                    cohort.getName(), e.getStatus(), percent, e.getFinalGrade(), certificateCodes.get(e.getId()));
+            return new MyEnrollmentResponse(e.getId(), cohort.getId(), cohort.getCourse().getId(),
+                    cohort.getCourse().getTitle(), cohort.getName(), e.getStatus(), percent, completedLessonIds,
+                    e.getFinalGrade(), certificateCodes.get(e.getId()));
         }).toList();
     }
 

@@ -21,7 +21,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 
-/** Writes AI feedback drafts for all ungraded submissions of an assignment, several at the same time. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -41,14 +40,14 @@ public class AiFeedbackService {
         List<Submission> ungraded =
                 submissionRepository.findByAssignmentIdAndStatus(assignmentId, SubmissionStatus.SUBMITTED);
 
-        // One cheap virtual thread per submission, but only 5 of them may call the AI at the same time
+        // only 5 at a time may call the AI
         Semaphore permits = new Semaphore(properties.assistant().maxParallelCalls());
         List<Future<Boolean>> results;
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             results = ungraded.stream()
                     .map(submission -> executor.submit(() -> createDraft(assignment, submission, permits)))
                     .toList();
-        } // closing the executor waits until every task is finished
+        } // close() waits for all of them
 
         int succeeded = (int) results.stream().filter(AiFeedbackService::isSuccess).count();
         return new AiFeedbackSummary(ungraded.size(), succeeded, ungraded.size() - succeeded);
@@ -59,7 +58,6 @@ public class AiFeedbackService {
         String draft;
         permits.acquire();
         try {
-            // AssistantClient has a timeout, so a permit is never kept forever
             draft = assistantClient.draftFeedback(
                     assignment.getDescription(), assignment.getMaxScore(), submission.getContent());
         } finally {
@@ -68,7 +66,6 @@ public class AiFeedbackService {
         return submissionRepository.saveDraft(submission.getId(), draft) == 1;
     }
 
-    /** A task that failed only counts as failed. It never stops the other ones. */
     private static boolean isSuccess(Future<Boolean> result) {
         try {
             return result.get();

@@ -5,7 +5,6 @@ import com.route.lms.user.entity.User;
 
 import java.time.LocalDateTime;
 
-/** There is no password field here, on purpose. */
 public record UserResponse(Long id, String fullName, String email, String phone, Role role, LocalDateTime createdAt) {
 
     public static UserResponse from(User user) {

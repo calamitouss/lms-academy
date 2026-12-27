@@ -9,10 +9,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Loads course details through the Redis cache.
- * It is a separate class because @Cacheable only works when the method is called from another class.
- */
+// a class of its own, because @Cacheable ignores calls from inside the same class
 @Service
 @RequiredArgsConstructor
 public class CourseCacheService {

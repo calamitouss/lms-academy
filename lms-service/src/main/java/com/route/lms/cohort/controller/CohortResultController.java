@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** The end of a cohort: closing it and the results. */
 @RestController
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor

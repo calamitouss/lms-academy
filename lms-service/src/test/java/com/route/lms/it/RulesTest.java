@@ -5,7 +5,11 @@ import com.route.lms.common.exception.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -50,6 +54,51 @@ class RulesTest extends IntegrationTest {
     }
 
     @Test
+    void peopleCanChangeTheirOwnProfile() {
+        String omar = newInstructor("omar@test.com");
+        long course = newPublishedCourse(omar, "Java", 1, null);
+        get("/courses/" + course, omar);    // now the course is in the cache, with the old name
+
+        String body = "{\"fullName\": \"Omar New\", \"phone\": \"01112345678\", \"email\": \"x@test.com\", \"role\": \"ADMIN\"}";
+        Result saved = expect(200, call(HttpMethod.PUT, "/users/me", omar, body));
+        assertThat(saved.body().get("fullName").asText()).isEqualTo("Omar New");
+        assertThat(saved.body().get("email").asText()).as("the email cannot change").isEqualTo("omar@test.com");
+        assertThat(saved.body().get("role").asText()).as("nor the role").isEqualTo("INSTRUCTOR");
+        assertThat(get("/users/me", omar).body()).isEqualTo(saved.body());
+        assertThat(get("/courses/" + course, omar).body().get("instructorName").asText()).isEqualTo("Omar New");
+
+        expect(200, call(HttpMethod.PUT, "/users/me", omar, "{\"fullName\": \"Omar New\"}"));
+        assertThat(get("/users/me", omar).body().get("phone").isNull()).isTrue();
+        expectError(400, "VALIDATION_FAILED", call(HttpMethod.PUT, "/users/me", omar, "{\"fullName\": \"Om\"}"));
+        expectError(400, "VALIDATION_FAILED",
+                call(HttpMethod.PUT, "/users/me", omar, "{\"fullName\": \"Omar\", \"phone\": \"123\"}"));
+        expectError(401, "UNAUTHORIZED", call(HttpMethod.PUT, "/users/me", null, body));
+    }
+
+    @Test
+    void changingThePasswordLogsOutOtherDevices() {
+        String mona = newStudent("Mona Adel", "mona@test.com");
+        String oldLogin = "{\"email\": \"mona@test.com\", \"password\": \"" + PASSWORD + "\"}";
+        String otherDevice = "{\"refreshToken\": \""
+                + post("/auth/login", null, oldLogin).body().get("refreshToken").asText() + "\"}";
+        String body = "{\"currentPassword\": \"" + PASSWORD + "\", \"newPassword\": \"NewSecret456\"}";
+
+        expectError(400, "WRONG_PASSWORD",
+                call(HttpMethod.PUT, "/auth/password", mona, body.replace(PASSWORD, "Wrong12345")));
+        expectError(400, "VALIDATION_FAILED",
+                call(HttpMethod.PUT, "/auth/password", mona, body.replace("NewSecret456", "short1")));
+        expectError(401, "UNAUTHORIZED", call(HttpMethod.PUT, "/auth/password", null, body));
+        expect(200, post("/auth/refresh", null, otherDevice));      // nothing has changed yet
+
+        var tokens = expect(200, call(HttpMethod.PUT, "/auth/password", mona, body)).body();
+        expectError(401, "INVALID_REFRESH_TOKEN", post("/auth/refresh", null, otherDevice));
+        expect(200, post("/auth/refresh", null, "{\"refreshToken\": \"" + tokens.get("refreshToken").asText() + "\"}"));
+        expect(200, get("/users/me", tokens.get("accessToken").asText()));
+        expectError(401, "INVALID_CREDENTIALS", post("/auth/login", null, oldLogin));
+        expect(200, post("/auth/login", null, oldLogin.replace(PASSWORD, "NewSecret456")));
+    }
+
+    @Test
     void courseLifecycle() {
         String omar = newInstructor("omar@test.com");
         String sara = newInstructor("sara@test.com");
@@ -72,6 +121,44 @@ class RulesTest extends IntegrationTest {
                 body.replace("}", ", \"prerequisiteId\": " + id + "}")));       // requires itself
         expect(200, patch(id, "archive", omar));
         expectError(409, "COURSE_ARCHIVED", call(HttpMethod.PUT, "/courses/" + id, omar, body));
+    }
+
+    @Test
+    void managedCoursesIncludeDrafts() {
+        String omar = newInstructor("omar@test.com");
+        String sara = newInstructor("sara@test.com");
+        String mona = newStudent("Mona Adel", "mona@test.com");
+        String admin = login("admin@test.com");
+        newPublishedCourse(omar, "Java", 1, null);
+        expect(201, post("/courses", sara, "{\"title\": \"Draft\", \"description\": \"x\", \"level\": \"BEGINNER\"}"));
+
+        Result hers = expect(200, get("/courses/managed", sara));
+        assertThat(hers.body()).hasSize(1);
+        assertThat(hers.body().get(0).get("status").asText()).isEqualTo("DRAFT");
+        assertThat(expect(200, get("/courses/managed", admin)).body()).hasSize(2);
+        expectError(403, "FORBIDDEN", get("/courses/managed", mona));
+
+        assertThat(expect(200, get("/admin/instructors", admin)).body()).hasSize(2);
+        expectError(403, "FORBIDDEN", get("/admin/instructors", omar));
+    }
+
+    @Test
+    void lessonsCanBeCorrected() {
+        String omar = newInstructor("omar@test.com");
+        long java = newPublishedCourse(omar, "Java", 2, null);
+        long other = newPublishedCourse(omar, "Spring", 1, null);
+        long lesson = get("/courses/" + java, omar).body().get("lessons").get(0).get("id").asLong();
+        String path = "/courses/" + java + "/lessons/" + lesson;
+        String body = "{\"title\": \"Better\", \"content\": \"New\", \"orderIndex\": 1, \"durationMinutes\": 5}";
+
+        expect(200, call(HttpMethod.PUT, path, omar, body));
+        assertThat(get("/courses/" + java, omar).body().get("lessons").get(0).get("title").asText()).isEqualTo("Better");
+        expectError(409, "DUPLICATE_ORDER_INDEX",
+                call(HttpMethod.PUT, path, omar, body.replace("\"orderIndex\": 1", "\"orderIndex\": 2")));
+        expectError(404, "NOT_FOUND", call(HttpMethod.PUT, "/courses/" + other + "/lessons/" + lesson, omar, body));
+        expectError(403, "FORBIDDEN", call(HttpMethod.PUT, path, newInstructor("sara@test.com"), body));
+        expect(200, patch(java, "archive", omar));
+        expectError(409, "COURSE_ARCHIVED", call(HttpMethod.PUT, path, omar, body));
     }
 
     @Test
@@ -111,12 +198,10 @@ class RulesTest extends IntegrationTest {
                 post("/cohorts/" + newCohort(spring, 5) + "/enrollments", mona, null));
         expectError(403, "FORBIDDEN", post("/cohorts/" + cohort + "/enrollments", omar, null));
 
-        // Withdrawing frees the seat
         expectError(403, "FORBIDDEN", call(HttpMethod.DELETE, "/enrollments/" + seat, ali, null));
         expect(204, call(HttpMethod.DELETE, "/enrollments/" + seat, mona, null));
         expect(201, post("/cohorts/" + cohort + "/enrollments", ali, null));
 
-        // The roster is for the admin and the instructor of the course
         String roster = "/admin/cohorts/" + cohort + "/enrollments";
         assertThat(expect(200, get(roster, omar)).body().get("totalItems").asInt()).isEqualTo(2);
         expect(200, get(roster, login("admin@test.com")));
@@ -127,6 +212,34 @@ class RulesTest extends IntegrationTest {
         expect(200, changeStatus(cohort, "CANCELLED"));
         expectError(409, "INVALID_STATUS_TRANSITION", changeStatus(cohort, "OPEN"));
         expectError(409, "COHORT_NOT_OPEN", post("/cohorts/" + cohort + "/enrollments", mona, null));
+    }
+
+    @Test
+    void assignmentsCanChangeUntilTheFirstAnswer() {
+        String omar = newInstructor("omar@test.com");
+        long cohort = newCohort(newPublishedCourse(omar, "Java", 1, null), 5);
+        String mona = newStudent("Mona Adel", "mona@test.com");
+        expect(201, post("/cohorts/" + cohort + "/enrollments", mona, null));
+        expect(200, changeStatus(cohort, "IN_PROGRESS"));
+        String body = """
+                {"title": "Task", "description": "x", "maxScore": 10, "dueAt": "2099-01-01T00:00:00",
+                 "latePolicy": "FIXED_PENALTY", "penaltyPercent": 20}""";
+        String path = "/assignments/" + expect(201, post("/cohorts/" + cohort + "/assignments", omar, body)).id();
+        String better = body.replace("Task", "Better").replace("FIXED_PENALTY", "REJECT_LATE");
+
+        expectError(403, "FORBIDDEN", call(HttpMethod.PUT, path, newInstructor("sara@test.com"), better));
+        expectError(403, "FORBIDDEN", call(HttpMethod.DELETE, path, mona, null));
+        Result changed = expect(200, call(HttpMethod.PUT, path, omar, better));
+        assertThat(changed.body().get("title").asText()).isEqualTo("Better");
+        assertThat(changed.body().get("penaltyPercent").isNull()).isTrue();
+
+        expect(201, post(path + "/submissions", mona, "{\"content\": \"x\"}"));
+        expectError(409, "ASSIGNMENT_HAS_ANSWERS", call(HttpMethod.PUT, path, omar, body));
+        expectError(409, "ASSIGNMENT_HAS_ANSWERS", call(HttpMethod.DELETE, path, omar, null));
+
+        String other = "/assignments/" + expect(201, post("/cohorts/" + cohort + "/assignments", omar, body)).id();
+        expect(204, call(HttpMethod.DELETE, other, omar, null));
+        expectError(404, "NOT_FOUND", call(HttpMethod.DELETE, other, omar, null));
     }
 
     @Test
@@ -181,6 +294,48 @@ class RulesTest extends IntegrationTest {
         assertThat(count("certificates")).isZero();
         assertThat(count("enrollments WHERE status = 'ACTIVE' AND final_grade IS NULL")).isEqualTo(2);
         assertThat(count("cohorts WHERE status = 'IN_PROGRESS'")).isEqualTo(1);
+    }
+
+    @Test
+    void badInputIsRefused() {
+        for (String name : List.of("<script>alert(1)</script>", "Mona\\nAdel", "https://evil.com", "12345", "...")) {
+            expectError(400, "VALIDATION_FAILED", post("/auth/register", null, userJson(name, "x@test.com")));
+        }
+        expect(201, post("/auth/register", null, userJson("منى عادل", "arabic@test.com")));
+        expect(201, post("/auth/register", null, userJson("O'Neil-Smith Jr.", "neil@test.com")));
+        expectError(400, "VALIDATION_FAILED", post("/auth/register", null, userJson("Mona Adel", "a@b")));
+
+        String omar = newInstructor("omar@test.com");
+        String huge = "x".repeat(60_000);
+        expectError(400, "VALIDATION_FAILED", post("/auth/login", null,
+                "{\"email\": \"omar@test.com\", \"password\": \"" + huge + "\"}"));
+        expectError(400, "VALIDATION_FAILED", post("/courses", omar,
+                "{\"title\": \"Java\", \"description\": \"" + huge + "\", \"level\": \"BEGINNER\"}"));
+        expectError(400, "VALIDATION_FAILED", get("/courses?page=2147483647&size=50", omar));
+
+        long course = newPublishedCourse(omar, "Java", 1, null);
+        long cohort = newCohort(course, 5);
+        expectError(400, "VALIDATION_FAILED", post("/cohorts/" + cohort + "/assignments", omar, """
+                {"title": "Task", "description": "x", "maxScore": 10, "dueAt": "2020-01-01T00:00:00",
+                 "latePolicy": "REJECT_LATE"}"""));
+        expectError(400, "VALIDATION_FAILED", post("/admin/cohorts", login("admin@test.com"), """
+                {"courseId": %d, "name": "Old", "startDate": "2020-01-01", "endDate": "2020-02-01", "capacity": 5}"""
+                .formatted(course)));
+    }
+
+    @Test
+    void onlyOneStudentGetsTheLastSeat() {
+        String omar = newInstructor("omar@test.com");
+        long cohort = newCohort(newPublishedCourse(omar, "Java", 1, null), 1);
+        List<String> students = IntStream.range(0, 6).mapToObj(i -> newStudent("Student", "s" + i + "@test.com")).toList();
+
+        List<Integer> statuses = new CopyOnWriteArrayList<>();
+        try (var threads = Executors.newFixedThreadPool(6)) {
+            students.forEach(student -> threads.submit(() ->
+                    statuses.add(post("/cohorts/" + cohort + "/enrollments", student, null).status())));
+        }
+        assertThat(statuses).containsExactlyInAnyOrder(201, 409, 409, 409, 409, 409);
+        assertThat(count("enrollments")).isEqualTo(1);
     }
 
     private Integer count(String table) {

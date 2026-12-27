@@ -11,12 +11,17 @@ public final class TestSettings {
     }
 
     public static AppProperties withAssistant(String url, Duration timeout) {
+        return withAssistant(url, timeout, "");
+    }
+
+    public static AppProperties withAssistant(String url, Duration timeout, String caFile) {
         return new AppProperties(
                 new AppProperties.Jwt("dGVzdC1vbmx5LXNlY3JldC10ZXN0LW9ubHktc2VjcmV0LXRlc3Qtb25seQ==",
                         Duration.ofMinutes(15), Duration.ofDays(7)),
                 new AppProperties.Cors("http://localhost:3000"),
                 new AppProperties.Admin("", ""),
-                new AppProperties.Assistant(url, "test-key", timeout, 5, 10),
+                new AppProperties.Instructor("", "", ""),
+                new AppProperties.Assistant(url, "test-key", timeout, caFile, 5, 10),
                 Duration.ofMinutes(10), Duration.ofMillis(500));
     }
 

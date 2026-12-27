@@ -1,5 +1,6 @@
 package com.route.lms.auth.controller;
 
+import com.route.lms.auth.dto.ChangePasswordRequest;
 import com.route.lms.auth.dto.LoginRequest;
 import com.route.lms.auth.dto.RefreshTokenRequest;
 import com.route.lms.auth.dto.TokenResponse;
@@ -9,6 +10,7 @@ import com.route.lms.user.dto.CreateUserRequest;
 import com.route.lms.user.dto.UserResponse;
 import com.route.lms.user.service.UserService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -32,14 +34,20 @@ public class AuthController {
 
     @PostMapping("/login")
     @SecurityRequirements
-    public TokenResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        return authService.login(request, http.getRemoteAddr());
     }
 
     @PostMapping("/refresh")
     @SecurityRequirements
     public TokenResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
         return authService.refresh(request.refreshToken());
+    }
+
+    @PutMapping("/password")
+    public TokenResponse changePassword(@Valid @RequestBody ChangePasswordRequest request,
+                                        @AuthenticationPrincipal AuthUser user) {
+        return authService.changePassword(request, user);
     }
 
     @PostMapping("/logout")

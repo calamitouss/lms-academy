@@ -27,7 +27,7 @@ public class LessonProgressService {
     private final LessonRepository lessonRepository;
     private final Clock clock;
 
-    /** Idempotent: calling it twice returns the first record and creates nothing new. */
+    // calling it twice changes nothing
     @Transactional
     public LessonProgressResponse complete(Long enrollmentId, Long lessonId, Long studentId) {
         Enrollment enrollment = enrollmentRepository.findWithCohortById(enrollmentId)

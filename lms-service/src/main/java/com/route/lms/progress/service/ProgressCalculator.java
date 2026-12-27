@@ -1,6 +1,5 @@
 package com.route.lms.progress.service;
 
-/** completed / total x 100, rounded to a whole number. */
 public final class ProgressCalculator {
 
     private ProgressCalculator() {

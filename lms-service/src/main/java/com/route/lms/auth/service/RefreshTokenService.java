@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
 
-/** Refresh tokens are long random texts. Only their SHA-256 is saved, so a stolen database gives no usable tokens. */
+// only the hash is saved, never the token
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenService {
@@ -42,7 +42,6 @@ public class RefreshTokenService {
         return token;
     }
 
-    /** Returns the owner, or 401 if the token is unknown, revoked or expired. */
     @Transactional(readOnly = true)
     public User requireValid(String token) {
         return repository.findByToken(hash(token))
@@ -53,7 +52,6 @@ public class RefreshTokenService {
                         "The refresh token is invalid or expired, please log in again"));
     }
 
-    /** Does nothing if the token is unknown or belongs to somebody else. */
     @Transactional
     public void revoke(String token, Long userId) {
         repository.findByToken(hash(token))
@@ -61,12 +59,17 @@ public class RefreshTokenService {
                 .ifPresent(t -> t.setRevoked(true));
     }
 
+    @Transactional
+    public void revokeAll(Long userId) {
+        repository.revokeAllOf(userId);
+    }
+
     static String hash(String token) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e); // every Java has SHA-256
+            throw new IllegalStateException(e);
         }
     }
 }

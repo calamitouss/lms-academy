@@ -1,0 +1,513 @@
+title: Java Basics
+level: BEGINNER
+tags: [java, programming]
+description: >-
+  Start from zero and finish with a small program of your own. You write code in every lesson:
+  variables, decisions, loops, methods, arrays and your first classes.
+lessons:
+  - title: Your first program
+    minutes: 15
+    content: |
+      A program is a list of instructions. The computer does them one after the other, from top to bottom.
+
+      This is a complete Java program:
+
+      ```java
+      public class Main {
+          public static void main(String[] args) {
+              System.out.println("Hello!");
+              System.out.println("This is my first program.");
+          }
+      }
+      ```
+
+      It prints two lines:
+
+      ```text
+      Hello!
+      This is my first program.
+      ```
+
+      ## What each part does
+
+      - `public class Main` is the box around the code. Every Java program lives inside a class. The file must have the same name: `Main.java`.
+      - `main` is where Java starts. Without it, Java does not know what to run.
+      - `System.out.println(...)` prints one line.
+      - Every instruction ends with a semicolon `;`.
+
+      ## Comments
+
+      A comment is a note for people. Java skips it.
+
+      ```java
+      // This line does nothing
+      System.out.println("This one does"); // you can also write one here
+      ```
+
+      ## When something is wrong
+
+      Forget a semicolon and Java refuses to run the program. It tells you the line:
+
+      ```text
+      Main.java:3: error: ';' expected
+      ```
+
+      Read the **first** error, fix it, and run again. Often the other errors disappear with it.
+
+      ## Try it
+
+      1. Change the program so it prints your name and your city on two lines.
+      2. Remove one semicolon on purpose and read the error.
+  - title: Variables
+    minutes: 20
+    content: |
+      A variable is a named place that keeps a value. You choose the name, and Java needs to know the **type**: what kind of value goes inside.
+
+      ```java
+      int age = 20;
+      double price = 49.99;
+      boolean open = true;
+      String name = "Mona";
+      ```
+
+      | Type | Keeps | Example |
+      |---|---|---|
+      | `int` | whole numbers | `20` |
+      | `double` | numbers with a point | `49.99` |
+      | `boolean` | yes or no | `true` |
+      | `String` | text | `"Mona"` |
+
+      ## Changing a value
+
+      Write the type only the first time. After that, use the name.
+
+      ```java
+      int points = 10;
+      points = points + 5;
+      System.out.println(points); // 15
+      ```
+
+      `points = points + 5` is not mathematics. Read it from right to left: *take points, add 5, and store the result in points.*
+
+      ## Text and values together
+
+      ```java
+      String name = "Mona";
+      int age = 20;
+      System.out.println(name + " is " + age); // Mona is 20
+      ```
+
+      ## A surprise: dividing whole numbers
+
+      ```java
+      System.out.println(7 / 2);   // 3
+      System.out.println(7 / 2.0); // 3.5
+      System.out.println(7 % 2);   // 1, what is left over
+      ```
+
+      Two `int` values give an `int`, so the part after the point is cut off. Use a `double` when you need it.
+
+      ## Try it
+
+      Make variables for the price of one coffee and for how many you want. Print the total.
+  - title: Conditions
+    minutes: 25
+    content: |
+      A condition lets a program choose. The code inside `if` runs only when the condition is `true`.
+
+      ```java
+      int grade = 72;
+
+      if (grade >= 60) {
+          System.out.println("Passed");
+      } else {
+          System.out.println("Not passed");
+      }
+      ```
+
+      ## Comparing values
+
+      | Write | Means |
+      |---|---|
+      | `a == b` | equal |
+      | `a != b` | not equal |
+      | `a > b`, `a < b` | bigger, smaller |
+      | `a >= b`, `a <= b` | bigger or equal, smaller or equal |
+
+      One `=` stores a value. Two `==` compare. Mixing them up is the most common mistake here.
+
+      ## More than two choices
+
+      Java checks from top to bottom and stops at the first one that is true.
+
+      ```java
+      if (grade >= 90) {
+          System.out.println("Excellent");
+      } else if (grade >= 60) {
+          System.out.println("Passed");
+      } else {
+          System.out.println("Try again");
+      }
+      ```
+
+      The order matters. If `grade >= 60` came first, nobody would ever see "Excellent".
+
+      ## Two conditions at once
+
+      ```java
+      if (age >= 18 && hasTicket) { } // and: both must be true
+      if (isFriday || isHoliday) { }  // or: one is enough
+      if (!open) { }                  // not: the opposite
+      ```
+
+      ## Comparing text
+
+      Use `equals` for text. `==` asks if it is the same object, not the same letters.
+
+      ```java
+      if (city.equals("Cairo")) {
+          System.out.println("Welcome home");
+      }
+      ```
+
+      ## Try it
+
+      A ticket costs 100. Children under 12 pay half, and people from 60 pay nothing. Print the price for any age.
+  - title: Loops
+    minutes: 30
+    content: |
+      A loop repeats instructions, so you write them once.
+
+      ## for: when you know how many times
+
+      ```java
+      for (int i = 1; i <= 5; i++) {
+          System.out.println(i);
+      }
+      ```
+
+      The three parts between the brackets are:
+
+      1. `int i = 1` happens once, at the start.
+      2. `i <= 5` is checked before every round. When it is false, the loop ends.
+      3. `i++` happens after every round. It adds 1 to `i`.
+
+      ## while: when you don't know how many times
+
+      ```java
+      int money = 100;
+      int days = 0;
+
+      while (money >= 30) {
+          money = money - 30;
+          days++;
+      }
+      System.out.println(days); // 3
+      ```
+
+      ## A loop that never ends
+
+      If the condition never becomes false, the program runs forever. Here somebody forgot to change `i`:
+
+      ```java
+      int i = 1;
+      while (i <= 5) {
+          System.out.println(i);
+      }
+      ```
+
+      Press the red stop button, and look for the line that should bring the loop closer to its end.
+
+      ## Adding things up
+
+      Make the variable **before** the loop, or it starts again in every round.
+
+      ```java
+      int sum = 0;
+      for (int i = 1; i <= 10; i++) {
+          sum = sum + i;
+      }
+      System.out.println(sum); // 55
+      ```
+
+      ## Try it
+
+      Print the multiplication table of 7, from `7 x 1 = 7` to `7 x 10 = 70`.
+  - title: Methods
+    minutes: 30
+    content: |
+      A method is a piece of code with a name. You write it once and use it wherever you need it.
+
+      ```java
+      static int add(int a, int b) {
+          return a + b;
+      }
+      ```
+
+      - `int` at the start is the type of the answer.
+      - `add` is the name.
+      - `int a, int b` are the values it needs.
+      - `return` sends the answer back and ends the method.
+
+      ```java
+      public static void main(String[] args) {
+          int total = add(3, 4);
+          System.out.println(total);     // 7
+          System.out.println(add(10, 5)); // 15
+      }
+      ```
+
+      ## A method without an answer
+
+      `void` means the method does something, but gives nothing back.
+
+      ```java
+      static void greet(String name) {
+          System.out.println("Hello, " + name);
+      }
+      ```
+
+      ## Why this is useful
+
+      Imagine the rule for passing is in ten places, and it changes from 60 to 50. With a method you change one line:
+
+      ```java
+      static boolean hasPassed(int grade) {
+          return grade >= 60;
+      }
+      ```
+
+      It also makes the code easier to read: `if (hasPassed(grade))` explains itself.
+
+      A good method does **one** thing, and its name says which one. If you need the word "and" to describe it, make two methods.
+
+      ## Try it
+
+      Write a method `biggest(int a, int b)` that returns the bigger number. Then use it to find the biggest of three numbers.
+  - title: Arrays and lists
+    minutes: 30
+    content: |
+      One variable keeps one value. An array keeps many values of the same type.
+
+      ```java
+      int[] grades = {80, 55, 92};
+
+      System.out.println(grades[0]);     // 80
+      System.out.println(grades.length); // 3
+      ```
+
+      Counting starts at **0**. An array with 3 values has the places 0, 1 and 2. Asking for `grades[3]` stops the program:
+
+      ```text
+      ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+      ```
+
+      ## Going through all the values
+
+      ```java
+      int sum = 0;
+      for (int grade : grades) {
+          sum = sum + grade;
+      }
+      double average = (double) sum / grades.length;
+      ```
+
+      Read `for (int grade : grades)` as *for each grade in grades*. The `(double)` is there because two whole numbers would give a whole number.
+
+      ## Lists can grow
+
+      The size of an array never changes. An `ArrayList` grows when you add to it.
+
+      ```java
+      import java.util.ArrayList;
+      import java.util.List;
+
+      List<String> names = new ArrayList<>();
+      names.add("Mona");
+      names.add("Ali");
+      names.remove("Mona");
+
+      System.out.println(names.size()); // 1
+      System.out.println(names.get(0)); // Ali
+      ```
+
+      For numbers write `List<Integer>`, not `List<int>`. A list can only hold objects, and `Integer` is the object version of `int`.
+
+      ## Try it
+
+      Make a list of five prices. Print the cheapest one, without sorting the list.
+  - title: Classes and objects
+    minutes: 35
+    content: |
+      A student has a name and a grade. Keeping them in separate variables gets messy quickly. A **class** keeps things that belong together.
+
+      ```java
+      class Student {
+          private String name;
+          private int grade;
+
+          Student(String name, int grade) {
+              this.name = name;
+              this.grade = grade;
+          }
+
+          boolean hasPassed() {
+              return grade >= 60;
+          }
+
+          String getName() {
+              return name;
+          }
+      }
+      ```
+
+      The class is the plan. An **object** is one real thing made from that plan.
+
+      ```java
+      Student mona = new Student("Mona", 92);
+      Student ali = new Student("Ali", 45);
+
+      System.out.println(mona.hasPassed()); // true
+      System.out.println(ali.hasPassed());  // false
+      ```
+
+      ## The parts
+
+      - `name` and `grade` are **fields**: what the object knows.
+      - `Student(...)` is the **constructor**. It runs when you write `new`.
+      - `this.name` is the field, and `name` is the value that came in.
+      - `hasPassed()` is a method: what the object can do.
+
+      ## Why private?
+
+      With `private`, other classes cannot change the grade directly. They must use a method, and the method can check the value first:
+
+      ```java
+      void setGrade(int grade) {
+          if (grade < 0 || grade > 100) {
+              throw new IllegalArgumentException("A grade is from 0 to 100");
+          }
+          this.grade = grade;
+      }
+      ```
+
+      Now a wrong grade is impossible, no matter who writes the rest of the program.
+
+      ## Try it
+
+      Write a class `BankAccount` with a balance and the methods `deposit` and `withdraw`. Nobody may withdraw more than there is.
+  - title: When things go wrong
+    minutes: 25
+    content: |
+      A user types letters where you expect a number. A file is missing. Java reports such a problem with an **exception**.
+
+      ```java
+      int number = Integer.parseInt("abc");
+      ```
+
+      ```text
+      Exception in thread "main" java.lang.NumberFormatException: For input string: "abc"
+          at java.base/java.lang.Integer.parseInt(Integer.java:661)
+          at Main.main(Main.java:5)
+      ```
+
+      ## Read it like this
+
+      1. The first line says **what** happened: `"abc"` is not a number.
+      2. Go down until you see a file **you** wrote: `Main.java:5`. That is where to look.
+
+      ## Handling it
+
+      ```java
+      try {
+          int number = Integer.parseInt(text);
+          System.out.println(number * 2);
+      } catch (NumberFormatException e) {
+          System.out.println("Please type a number, like 12.");
+      }
+      ```
+
+      If a line in `try` fails, Java jumps to `catch`, and the program continues after it.
+
+      ## A mistake to avoid
+
+      ```java
+      try {
+          save();
+      } catch (Exception e) {
+          // nothing
+      }
+      ```
+
+      This hides the problem. The data is not saved, and nobody ever finds out. Catch only the errors you can do something about, and leave the others visible.
+
+      ## Finding a bug with the debugger
+
+      Click beside a line number to set a breakpoint, and start the program with **Debug**. It stops there, and you can see the value of every variable. Then run one line at a time. This is much faster than guessing.
+
+      ## Try it
+
+      Ask for a number until the user types a real one. You need a loop and a `try`.
+class:
+  name: Java Basics, first class
+  startsInWeeks: 2
+  weeks: 8
+  capacity: 30
+  assignments:
+    - title: Countdown
+      week: 2
+      maxScore: 100
+      penaltyPercent: 20
+      description: |
+        Write a program that counts down from 10 to 1 and then prints `Go!`.
+
+        ```text
+        10
+        9
+        ...
+        1
+        Go!
+        ```
+
+        **Rules**
+
+        - Use a loop. Ten `println` lines get no points.
+        - Put the start number in a variable, so the program also works from 5 or from 100.
+
+        Send your whole `Main.java`.
+    - title: Grade report
+      week: 5
+      maxScore: 100
+      penaltyPercent: 20
+      description: |
+        You have the grades of a class in an array: `{80, 55, 92, 67, 41, 100}`.
+
+        Print a report with these four lines:
+
+        ```text
+        Students: 6
+        Passed: 4
+        Best: 100
+        Average: 72.5
+        ```
+
+        **Rules**
+
+        - Passed means 60 or more.
+        - Write a method for each number, for example `static double average(int[] grades)`.
+        - The program must still be right when somebody changes the grades.
+
+        **Points:** correct results 60, methods with clear names 40.
+    - title: Library
+      week: 8
+      maxScore: 100
+      description: |
+        Build a small library.
+
+        1. A class `Book` with a title, an author, and whether it is borrowed.
+        2. A class `Library` that keeps a list of books, with the methods `add`, `borrow(String title)`, `giveBack(String title)` and `printAvailable()`.
+        3. A `main` that shows all of it working.
+
+        Borrowing a book that is already borrowed, or that does not exist, must print a clear message. It must not stop the program.
+
+        **Points:** it works 50, private fields and small methods 30, clear messages 20.

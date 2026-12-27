@@ -6,18 +6,21 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Used by students to register and by the admin to create an instructor. The role is never accepted from outside. */
 public record CreateUserRequest(
-        @NotBlank @Size(min = 3, max = 100) String fullName,
-        @NotBlank @Email @Size(max = 255) String email,
-        // Printable ASCII only, up to 72 characters: BCrypt cannot hash more than 72 bytes
-        @NotBlank
-        @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*[0-9])[ -~]{8,72}$",
-                message = "must be 8-72 characters with at least one letter and one digit")
-        String password,
+        @NotBlank @Size(min = 3, max = 100) @Pattern(regexp = NAME, message = NAME_MESSAGE) String fullName,
+        @NotBlank @Email(regexp = ".+@.+\\..+") @Size(max = 255) String email,
+        @NotBlank @Pattern(regexp = PASSWORD, message = PASSWORD_MESSAGE) String password,
         @EgyptianMobile String phone) {
 
-    /** Records print all their fields: hide the password in case the object is ever logged. */
+    // letters of any language, no digits, links or HTML
+    public static final String NAME = "\\p{L}[\\p{L}\\p{M} .'’-]*";
+    public static final String NAME_MESSAGE = "may only contain letters, spaces, dots, hyphens and apostrophes";
+
+    // BCrypt only reads the first 72 bytes
+    public static final String PASSWORD = "^(?=.*[A-Za-z])(?=.*[0-9])[ -~]{8,72}$";
+    public static final String PASSWORD_MESSAGE = "must be 8-72 characters with at least one letter and one digit";
+
+    // keeps the password out of the logs
     @Override
     public String toString() {
         return "CreateUserRequest[email=" + email + "]";

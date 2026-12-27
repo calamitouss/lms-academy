@@ -36,6 +36,20 @@ public class AssignmentController {
         return assignmentService.create(id, request, user);
     }
 
+    @PutMapping("/assignments/{id}")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    public AssignmentResponse update(@PathVariable Long id, @Valid @RequestBody AssignmentRequest request,
+                                     @AuthenticationPrincipal AuthUser user) {
+        return assignmentService.update(id, request, user);
+    }
+
+    @DeleteMapping("/assignments/{id}")
+    @PreAuthorize("hasRole('INSTRUCTOR')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id, @AuthenticationPrincipal AuthUser user) {
+        assignmentService.delete(id, user);
+    }
+
     @GetMapping("/cohorts/{id}/assignments")
     public List<AssignmentResponse> list(@PathVariable Long id, @AuthenticationPrincipal AuthUser user) {
         return assignmentService.list(id, user);
@@ -49,10 +63,16 @@ public class AssignmentController {
         return submissionService.submit(id, request.content(), user.id());
     }
 
+    @GetMapping("/cohorts/{id}/submissions/me")
+    @PreAuthorize("hasRole('STUDENT')")
+    public List<SubmissionResponse> mine(@PathVariable Long id, @AuthenticationPrincipal AuthUser user) {
+        return submissionService.findMine(id, user.id());
+    }
+
     @GetMapping("/assignments/{id}/submissions")
     @PreAuthorize("hasRole('INSTRUCTOR')")
     public PageResponse<SubmissionResponse> submissions(@PathVariable Long id,
-                                                        @RequestParam(defaultValue = "0") @Min(0) int page,
+                                                        @RequestParam(defaultValue = "0") @Min(0) @Max(10_000) int page,
                                                         @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
                                                         @AuthenticationPrincipal AuthUser user) {
         return submissionService.list(id, user, page, size);

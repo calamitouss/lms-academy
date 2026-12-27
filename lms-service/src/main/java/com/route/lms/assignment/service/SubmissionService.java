@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -61,7 +62,6 @@ public class SubmissionService {
                 .build()));
     }
 
-    /** Can be repeated to correct a grade, until the cohort is closed. */
     @Transactional
     public SubmissionResponse grade(Long id, GradeRequest request, AuthUser user) {
         Submission submission = find(id);
@@ -83,7 +83,7 @@ public class SubmissionService {
         return SubmissionResponse.forStaff(submission);
     }
 
-    /** Strangers get the same 404 as for a submission that does not exist. */
+    // 404 instead of 403, so nobody can find out which ids exist
     @Transactional(readOnly = true)
     public SubmissionResponse view(Long id, AuthUser user) {
         Submission submission = find(id);
@@ -94,6 +94,12 @@ public class SubmissionService {
             return SubmissionResponse.forStudent(submission);
         }
         throw BusinessException.notFound("Submission", id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SubmissionResponse> findMine(Long cohortId, Long studentId) {
+        return submissionRepository.findByAssignmentCohortIdAndStudentId(cohortId, studentId).stream()
+                .map(SubmissionResponse::forStudent).toList();
     }
 
     @Transactional(readOnly = true)

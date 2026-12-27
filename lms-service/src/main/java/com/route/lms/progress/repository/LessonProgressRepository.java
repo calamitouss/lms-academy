@@ -1,6 +1,5 @@
 package com.route.lms.progress.repository;
 
-import com.route.lms.course.repository.LessonRepository.IdCount;
 import com.route.lms.progress.entity.LessonProgress;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -15,7 +14,13 @@ public interface LessonProgressRepository extends JpaRepository<LessonProgress, 
     long countByEnrollmentId(Long enrollmentId);
 
     @Query("""
-            select p.enrollment.id as id, count(p) as total from LessonProgress p
-            where p.enrollment.student.id = :studentId group by p.enrollment.id""")
-    List<IdCount> countByStudentId(Long studentId);
+            select p.enrollment.id as enrollmentId, p.lesson.id as lessonId from LessonProgress p
+            where p.enrollment.student.id = :studentId order by p.lesson.id""")
+    List<CompletedLesson> findCompletedByStudentId(Long studentId);
+
+    interface CompletedLesson {
+        Long getEnrollmentId();
+
+        Long getLessonId();
+    }
 }

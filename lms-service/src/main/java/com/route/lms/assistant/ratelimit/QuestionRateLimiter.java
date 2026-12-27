@@ -11,10 +11,6 @@ import java.util.Deque;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * At most N questions per student in the last hour.
- * The counters are in memory: they restart with the application and are not shared between two copies of it.
- */
 @Component
 public class QuestionRateLimiter {
 
@@ -29,7 +25,6 @@ public class QuestionRateLimiter {
         this.clock = clock;
     }
 
-    /** True if the student may ask now. compute() lets only one thread at a time change a student's counter. */
     public boolean tryAcquire(Long studentId) {
         AtomicBoolean allowed = new AtomicBoolean();
         questions.compute(studentId, (id, times) -> {

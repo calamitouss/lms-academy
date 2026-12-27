@@ -1,0 +1,424 @@
+title: SQL Fundamentals
+level: BEGINNER
+tags: [database, sql]
+description: >-
+  Ask a database real questions and get answers. You work with one bookshop from the first lesson to the last:
+  reading rows, joining tables, counting, and changing data safely.
+lessons:
+  - title: SELECT
+    minutes: 20
+    content: |
+      A database keeps its data in **tables**. A table has columns, and every row is one thing. This is the table `books` that we use in the whole course:
+
+      | id | title | author_id | price | year |
+      |---|---|---|---|---|
+      | 1 | Clean Code | 1 | 450 | 2008 |
+      | 2 | The Clean Coder | 1 | 380 | 2011 |
+      | 3 | Refactoring | 2 | 520 | 2018 |
+      | 4 | Head First Java | 3 | 410 | 2022 |
+
+      `SELECT` reads from a table. You say which columns you want, and from where.
+
+      ```sql
+      SELECT title, price
+      FROM books;
+      ```
+
+      | title | price |
+      |---|---|
+      | Clean Code | 450 |
+      | The Clean Coder | 380 |
+      | Refactoring | 520 |
+      | Head First Java | 410 |
+
+      ## All columns
+
+      ```sql
+      SELECT * FROM books;
+      ```
+
+      The star is fine for a quick look. In a real program, name the columns. You read less data, and the program does not break when somebody adds a column.
+
+      ## Calculating
+
+      A column can also be a calculation. `AS` gives it a name.
+
+      ```sql
+      SELECT title, price * 0.9 AS sale_price
+      FROM books;
+      ```
+
+      This does not change the table. `SELECT` only reads, so you can always try things.
+
+      ## Try it
+
+      Show the title and the year of every book, and a column `age` with how old each book is.
+  - title: WHERE
+    minutes: 20
+    content: |
+      `WHERE` keeps only the rows you need.
+
+      ```sql
+      SELECT title, price
+      FROM books
+      WHERE price < 420;
+      ```
+
+      | title | price |
+      |---|---|
+      | The Clean Coder | 380 |
+      | Head First Java | 410 |
+
+      Text goes between **single** quotes: `WHERE title = 'Refactoring'`. Equal is one `=`, not two like in Java.
+
+      ## Combining conditions
+
+      ```sql
+      SELECT title FROM books
+      WHERE year >= 2010 AND price < 500;
+
+      SELECT title FROM books
+      WHERE year < 2010 OR year > 2020;
+      ```
+
+      With `AND` and `OR` together, use brackets. `AND` goes first, and that is easy to forget.
+
+      ## Useful shortcuts
+
+      ```sql
+      WHERE price BETWEEN 400 AND 500  -- 400 and 500 are included
+      WHERE author_id IN (1, 3)        -- one of these
+      WHERE title LIKE 'Clean%'        -- starts with Clean
+      WHERE title LIKE '%Java%'        -- has Java somewhere
+      ```
+
+      ## Nothing is special
+
+      An empty value is called `NULL`. It means *we don't know*, so it is never equal to anything, not even to another `NULL`.
+
+      ```sql
+      WHERE price = NULL     -- never finds a row
+      WHERE price IS NULL    -- correct
+      ```
+
+      ## Try it
+
+      Find the books from 2010 or later that cost between 350 and 450.
+  - title: Sorting and limiting
+    minutes: 15
+    content: |
+      Without `ORDER BY`, a database may return the rows in any order. If the order matters, ask for it.
+
+      ```sql
+      SELECT title, price
+      FROM books
+      ORDER BY price;
+      ```
+
+      The cheapest comes first. Add `DESC` for the other direction.
+
+      ```sql
+      SELECT title, year
+      FROM books
+      ORDER BY year DESC, title;
+      ```
+
+      This sorts by year, newest first. Books from the same year are sorted by title.
+
+      ## Only the first rows
+
+      ```sql
+      SELECT title, price
+      FROM books
+      ORDER BY price DESC
+      FETCH FIRST 3 ROWS ONLY;
+      ```
+
+      This gives the three most expensive books. PostgreSQL and MySQL also know the shorter `LIMIT 3`.
+
+      ## Pages
+
+      A website shows 10 results at a time. Page 3 means: skip 20 rows, then take 10.
+
+      ```sql
+      SELECT title
+      FROM books
+      ORDER BY title, id
+      OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY;
+      ```
+
+      Why also sort by `id`? Two books can have the same title. Without a second column their order can change between two pages, and a book can appear twice or never.
+
+      ## Try it
+
+      Show the newest book that costs less than 450.
+  - title: JOIN
+    minutes: 30
+    content: |
+      The name of an author is not in `books`. It is in its own table, `authors`:
+
+      | id | name |
+      |---|---|
+      | 1 | Robert Martin |
+      | 2 | Martin Fowler |
+      | 3 | Kathy Sierra |
+      | 4 | Joshua Bloch |
+
+      `books.author_id` points to `authors.id`. This is a **foreign key**. The name is stored once, so a spelling mistake is corrected in one place.
+
+      ## Putting them together
+
+      ```sql
+      SELECT b.title, a.name
+      FROM books b
+      JOIN authors a ON a.id = b.author_id;
+      ```
+
+      | title | name |
+      |---|---|
+      | Clean Code | Robert Martin |
+      | The Clean Coder | Robert Martin |
+      | Refactoring | Martin Fowler |
+      | Head First Java | Kathy Sierra |
+
+      `b` and `a` are short names for the tables. `ON` says which rows belong together.
+
+      ## Who is missing?
+
+      Joshua Bloch has no book here, so `JOIN` leaves him out. `LEFT JOIN` keeps every row of the table on the left:
+
+      ```sql
+      SELECT a.name, b.title
+      FROM authors a
+      LEFT JOIN books b ON b.author_id = a.id;
+      ```
+
+      For him, `title` is `NULL`. That gives us a useful trick, finding the authors without books:
+
+      ```sql
+      SELECT a.name
+      FROM authors a
+      LEFT JOIN books b ON b.author_id = a.id
+      WHERE b.id IS NULL;
+      ```
+
+      ## A classic mistake
+
+      Forget the `ON` condition, and every book is combined with every author: 4 x 4 = 16 rows. If your result is much too big, look at your joins first.
+
+      ## Try it
+
+      Show the title and the author of every book after 2010, newest first.
+  - title: GROUP BY
+    minutes: 30
+    content: |
+      How many books are there? What is the average price?
+
+      ```sql
+      SELECT COUNT(*) AS books, AVG(price) AS average, MAX(price) AS highest
+      FROM books;
+      ```
+
+      | books | average | highest |
+      |---|---|---|
+      | 4 | 440 | 520 |
+
+      ## One answer for each group
+
+      ```sql
+      SELECT author_id, COUNT(*) AS books
+      FROM books
+      GROUP BY author_id;
+      ```
+
+      | author_id | books |
+      |---|---|
+      | 1 | 2 |
+      | 2 | 1 |
+      | 3 | 1 |
+
+      The database puts rows with the same `author_id` into one group, and counts each group.
+
+      **The rule:** every column after `SELECT` is either in `GROUP BY`, or inside a function like `COUNT`. If you ask for `title` here, the database doesn't know which of the two titles you mean.
+
+      ## Filtering groups
+
+      `WHERE` filters rows *before* they are grouped. `HAVING` filters the groups *after*.
+
+      ```sql
+      SELECT a.name, COUNT(*) AS books
+      FROM books b
+      JOIN authors a ON a.id = b.author_id
+      WHERE b.year > 2000
+      GROUP BY a.name
+      HAVING COUNT(*) >= 2;
+      ```
+
+      | name | books |
+      |---|---|
+      | Robert Martin | 2 |
+
+      ## COUNT(*) and COUNT(column)
+
+      `COUNT(*)` counts rows. `COUNT(price)` counts only the rows where the price is not `NULL`. After a `LEFT JOIN` the difference matters: use `COUNT(b.id)`, or an author without books counts as 1.
+
+      ## Try it
+
+      Show every author with their number of books, also those with 0.
+  - title: Changing data
+    minutes: 25
+    content: |
+      Until now you only read. These three change the data.
+
+      ```sql
+      INSERT INTO books (id, title, author_id, price, year)
+      VALUES (5, 'Effective Java', 4, 480, 2018);
+
+      UPDATE books
+      SET price = 430
+      WHERE id = 5;
+
+      DELETE FROM books
+      WHERE id = 5;
+      ```
+
+      ## The most expensive mistake in SQL
+
+      ```sql
+      UPDATE books SET price = 430;
+      DELETE FROM books;
+      ```
+
+      Without `WHERE`, the first line gives **every** book the same price, and the second one removes them all.
+
+      A habit that saves you: write it as a `SELECT` first.
+
+      ```sql
+      SELECT * FROM books WHERE id = 5;
+      ```
+
+      Look at the rows. If they are the right ones, change `SELECT *` into `DELETE`.
+
+      ## Transactions
+
+      Moving money needs two changes. If only one of them happens, money disappears.
+
+      ```sql
+      UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+      UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+      COMMIT;
+      ```
+
+      Nothing is final before `COMMIT`. If something fails in between, `ROLLBACK` takes you back to the start: both changes or none.
+
+      ## Try it
+
+      Make every book from before 2010 ten percent cheaper. Write the `SELECT` first.
+  - title: Designing tables
+    minutes: 30
+    content: |
+      Good tables stop wrong data before it gets in.
+
+      ```sql
+      CREATE TABLE authors (
+          id    NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          name  VARCHAR2(100) NOT NULL
+      );
+
+      CREATE TABLE books (
+          id         NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+          title      VARCHAR2(200) NOT NULL,
+          isbn       VARCHAR2(13)  NOT NULL UNIQUE,
+          price      NUMBER(8,2)   NOT NULL CHECK (price >= 0),
+          author_id  NUMBER        NOT NULL REFERENCES authors (id)
+      );
+      ```
+
+      | Rule | What it does |
+      |---|---|
+      | `PRIMARY KEY` | every row has its own id |
+      | `NOT NULL` | the value must be there |
+      | `UNIQUE` | no two rows with the same value |
+      | `CHECK` | the value must follow a rule |
+      | `REFERENCES` | the author must exist |
+
+      Your program should check these things too, to show a friendly message. The database is the last guard: two people can do something at the same moment, and only the database sees both.
+
+      ## Many to many
+
+      A student takes many courses, and a course has many students. One column can't hold that. Make a third table, with one row for each pair:
+
+      ```sql
+      CREATE TABLE enrollments (
+          student_id  NUMBER NOT NULL REFERENCES students (id),
+          course_id   NUMBER NOT NULL REFERENCES courses (id),
+          PRIMARY KEY (student_id, course_id)
+      );
+      ```
+
+      The primary key is the pair, so nobody can enroll twice.
+
+      ## Indexes
+
+      Without an index, the database reads the whole table to find one title. An index works like the one at the back of a book.
+
+      ```sql
+      CREATE INDEX idx_books_author ON books (author_id);
+      ```
+
+      Add one for the columns you search and join by. Not for every column: each index makes `INSERT` and `UPDATE` a little slower.
+
+      ## Try it
+
+      Design the tables for a cinema: films, rooms and shows. Which columns must be there? What must never happen twice?
+class:
+  name: SQL Fundamentals, first class
+  startsInWeeks: 3
+  weeks: 6
+  capacity: 30
+  assignments:
+    - title: Questions for the bookshop
+      week: 2
+      maxScore: 100
+      penaltyPercent: 20
+      description: |
+        Use the table `books (id, title, author_id, price, year)` from the lessons. Write one query for each question:
+
+        1. The titles and prices of all books that cost more than 400.
+        2. The three newest books.
+        3. All books with "Clean" in the title, cheapest first.
+        4. The books from 2010 to 2020, both years included.
+
+        Send four queries, each with its number in a comment, like `-- 1`.
+
+        **Points:** 25 for each query.
+    - title: Sales report
+      week: 4
+      maxScore: 100
+      penaltyPercent: 20
+      description: |
+        The shop now has a table `sales (id, book_id, sold_at, quantity)`.
+
+        Write **one** query that shows, for every author, the name, how many books were sold, and how much money they made (`price * quantity`).
+
+        - Authors who sold nothing must appear with 0, not with an empty value.
+        - The best seller comes first.
+
+        *Hint: you need two joins, and `COALESCE(value, 0)` turns `NULL` into 0.*
+
+        **Points:** joins 40, sums 40, authors without sales 20.
+    - title: Design a clinic
+      week: 6
+      maxScore: 100
+      description: |
+        A small clinic wants a database for its doctors, patients and appointments.
+
+        Write the `CREATE TABLE` statements. The database itself must make these things impossible:
+
+        - an appointment without a doctor or without a patient
+        - two appointments for the same doctor at the same time
+        - a patient without a name
+
+        Then add two sentences about one index you would create, and why.
+
+        **Points:** tables and types 40, rules 40, index 20.

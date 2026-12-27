@@ -12,7 +12,7 @@ import com.route.lms.enrollment.repository.EnrollmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-/** No @Transactional here: a database connection must not stay busy while we wait up to 20 seconds for the AI. */
+// not @Transactional, the AI can take 20 seconds
 @Service
 @RequiredArgsConstructor
 public class LessonAskService {

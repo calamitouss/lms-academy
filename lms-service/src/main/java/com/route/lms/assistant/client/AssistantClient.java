@@ -7,11 +7,22 @@ import com.route.lms.common.exception.BusinessException;
 import com.route.lms.common.exception.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManagerFactory;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateFactory;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -19,7 +30,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** The only class that talks to assistant-service. Every problem becomes one error: 503 ASSISTANT_UNAVAILABLE. */
 @Slf4j
 @Component
 public class AssistantClient {
@@ -32,13 +42,35 @@ public class AssistantClient {
 
     public AssistantClient(AppProperties properties, ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
-        this.uri = URI.create(properties.assistant().baseUrl() + "/internal/assist");
+        this.uri = URI.create(properties.assistant().baseUrl().replaceAll("/+$", "") + "/internal/assist");
         this.internalKey = properties.assistant().internalKey();
         this.timeout = properties.assistant().timeout();
-        this.http = HttpClient.newBuilder()
+        HttpClient.Builder builder = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(Duration.ofSeconds(3))
-                .build();
+                .connectTimeout(Duration.ofSeconds(3));
+        String caFile = properties.assistant().caFile();
+        if ("https".equals(uri.getScheme()) && StringUtils.hasText(caFile)) {
+            builder.sslContext(trustOnly(Path.of(caFile)));
+        }
+        this.http = builder.build();
+    }
+
+    // Java does not read this file by itself, and Vercel puts its private certificate in it
+    private static SSLContext trustOnly(Path caFile) {
+        try (InputStream in = Files.newInputStream(caFile)) {
+            KeyStore trusted = KeyStore.getInstance(KeyStore.getDefaultType());
+            trusted.load(null);
+            for (Certificate certificate : CertificateFactory.getInstance("X.509").generateCertificates(in)) {
+                trusted.setCertificateEntry("ca-" + trusted.size(), certificate);
+            }
+            TrustManagerFactory factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            factory.init(trusted);
+            SSLContext context = SSLContext.getInstance("TLS");
+            context.init(null, factory.getTrustManagers(), null);
+            return context;
+        } catch (IOException | GeneralSecurityException e) {
+            throw new IllegalStateException("Cannot read the certificates in " + caFile, e);
+        }
     }
 
     public String answerQuestion(String lessonTitle, String lessonContent, String question) {
@@ -61,7 +93,7 @@ public class AssistantClient {
                     .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)))
                     .build();
             future = http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
-            // get(timeout) limits the whole call, including reading a slow answer
+            // limits the whole call, also reading a slow answer
             HttpResponse<String> response = future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
             if (response.statusCode() != 200) {
                 throw unavailable("it answered with status " + response.statusCode());
@@ -85,7 +117,6 @@ public class AssistantClient {
         }
     }
 
-    /** The reason goes to the log. The client only learns that the assistant is not available. */
     private BusinessException unavailable(String reason) {
         log.warn("assistant-service is unavailable: {}", reason);
         return new BusinessException(ErrorCode.ASSISTANT_UNAVAILABLE,

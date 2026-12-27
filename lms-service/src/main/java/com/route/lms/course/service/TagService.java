@@ -18,7 +18,6 @@ public class TagService {
 
     private final TagRepository tagRepository;
 
-    /** Finds the tags by name and creates the ones that do not exist yet. */
     @Transactional
     public Set<Tag> findOrCreate(Collection<String> names) {
         if (names == null || names.isEmpty()) {

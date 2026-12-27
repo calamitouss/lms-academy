@@ -35,10 +35,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
-/**
- * Starts the whole application against a real Oracle schema (TEST_DB_*) and a small in-memory Redis.
- * Only assistant-service is fake. Every test starts with empty tables and one admin.
- */
+// the whole application on a real Oracle schema (TEST_DB_*), only assistant-service is fake
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -75,8 +72,6 @@ abstract class IntegrationTest {
                 .role(Role.ADMIN).createdAt(LocalDateTime.now()).build());
     }
 
-    // ---- small helpers that make the tests read like a story ----
-
     record Result(int status, JsonNode body) {
         long id() {
             return body.path("id").asLong();
@@ -112,7 +107,6 @@ abstract class IntegrationTest {
         return call(HttpMethod.POST, path, token, body);
     }
 
-    /** Fails the test immediately if the status is not the expected one. */
     static Result expect(int status, Result result) {
         assertThat(result.status()).as("%s", result.body()).isEqualTo(status);
         return result;
@@ -162,7 +156,7 @@ abstract class IntegrationTest {
 
     long newCohort(long courseId, int capacity) {
         return expect(201, post("/admin/cohorts", login("admin@test.com"), """
-                {"courseId": %d, "name": "Feb 2027", "startDate": "2027-02-01", "endDate": "2027-04-01",
+                {"courseId": %d, "name": "Feb 2027", "startDate": "2099-02-01", "endDate": "2099-04-01",
                  "capacity": %d}""".formatted(courseId, capacity))).id();
     }
 

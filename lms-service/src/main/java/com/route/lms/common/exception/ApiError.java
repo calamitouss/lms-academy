@@ -5,7 +5,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 
-/** The one JSON shape of every error response. fieldErrors only appears for validation errors. */
 public record ApiError(
         Instant timestamp,
         int status,

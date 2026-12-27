@@ -30,7 +30,7 @@ public class Course {
     @Column(nullable = false)
     private String description;
 
-    /** LEVEL is a reserved word in Oracle, so the column has another name. */
+    // LEVEL is a reserved word in Oracle
     @Enumerated(EnumType.STRING)
     @Column(name = "course_level", nullable = false, length = 20)
     private CourseLevel level;
@@ -47,8 +47,7 @@ public class Course {
     @JoinColumn(name = "prerequisite_id")
     private Course prerequisite;
 
-    // Both collections are Sets, because one query cannot fetch two Lists without repeating rows.
-    // BatchSize loads the tags of a whole page of courses with one query.
+    // Sets, because one query cannot fetch two Lists
     @ManyToMany
     @JoinTable(name = "course_tags",
             joinColumns = @JoinColumn(name = "course_id"),

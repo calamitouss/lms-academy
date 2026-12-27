@@ -5,15 +5,24 @@ import com.route.lms.TestSettings;
 import com.route.lms.common.exception.BusinessException;
 import com.route.lms.common.exception.ErrorCode;
 import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.HttpsConfigurator;
+import com.sun.net.httpserver.HttpsServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.security.KeyStore;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -83,9 +92,56 @@ class AssistantClientTest {
         assertUnavailable();
     }
 
+    @Test
+    void privateCertificate_isTrustedOnlyWithItsFile(@TempDir Path folder) throws Exception {
+        Path store = folder.resolve("server.p12");
+        Path caFile = folder.resolve("ca.crt");
+        keytool("-genkeypair", "-alias", "server", "-keyalg", "RSA", "-dname", "CN=localhost",
+                "-ext", "san=dns:localhost", "-storetype", "PKCS12", "-keystore", store.toString());
+        keytool("-exportcert", "-rfc", "-alias", "server", "-file", caFile.toString(), "-keystore", store.toString());
+
+        server.stop(0);
+        HttpsServer https = HttpsServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        https.setHttpsConfigurator(new HttpsConfigurator(serverContext(store)));
+        https.createContext("/internal/assist", exchange -> {
+            byte[] body = "{\"content\": \"Safe\"}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        https.start();
+        server = https;
+
+        String url = "https://localhost:" + https.getAddress().getPort() + "/";
+        Duration timeout = Duration.ofSeconds(5);
+        assertThat(new AssistantClient(TestSettings.withAssistant(url, timeout, caFile.toString()), new ObjectMapper())
+                .answerQuestion("Variables", "A variable is a box", "What is it?")).isEqualTo("Safe");
+        assertUnavailable(new AssistantClient(TestSettings.withAssistant(url, timeout), new ObjectMapper()));
+    }
+
+    private static void keytool(String... args) throws Exception {
+        List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "keytool").toString()));
+        command.addAll(List.of(args));
+        command.addAll(List.of("-storepass", "changeit"));
+        assertThat(new ProcessBuilder(command).inheritIO().start().waitFor()).isZero();
+    }
+
+    private static SSLContext serverContext(Path store) throws Exception {
+        KeyStore keys = KeyStore.getInstance(store.toFile(), "changeit".toCharArray());
+        KeyManagerFactory factory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+        factory.init(keys, "changeit".toCharArray());
+        SSLContext context = SSLContext.getInstance("TLS");
+        context.init(factory.getKeyManagers(), null, null);
+        return context;
+    }
+
     private void assertUnavailable() {
+        assertUnavailable(client());
+    }
+
+    private void assertUnavailable(AssistantClient client) {
         BusinessException ex = catchThrowableOfType(BusinessException.class,
-                () -> client().draftFeedback("Build an API", 100, "my work"));
+                () -> client.draftFeedback("Build an API", 100, "my work"));
         assertThat(ex.getCode()).isEqualTo(ErrorCode.ASSISTANT_UNAVAILABLE);
     }
 

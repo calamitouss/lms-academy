@@ -4,7 +4,6 @@ import lombok.Getter;
 
 import java.util.List;
 
-/** Thrown by services when a business rule fails. GlobalExceptionHandler turns it into JSON. */
 @Getter
 public class BusinessException extends RuntimeException {
 
@@ -29,7 +28,6 @@ public class BusinessException extends RuntimeException {
         return new BusinessException(ErrorCode.FORBIDDEN, message);
     }
 
-    /** For input that can only be checked with data from the database. */
     public static BusinessException invalidField(String field, String message) {
         return new BusinessException(ErrorCode.VALIDATION_FAILED, "Request validation failed",
                 List.of(new ApiError.FieldError(field, message)));

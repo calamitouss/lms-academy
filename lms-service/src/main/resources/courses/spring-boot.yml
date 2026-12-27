@@ -1,0 +1,458 @@
+title: Spring Boot
+level: INTERMEDIATE
+tags: [java, spring, backend]
+prerequisite: Java Basics
+description: >-
+  Build the backend of a bookshop: an API that reads and saves books, checks what it receives, answers with
+  clear errors and is covered by tests.
+lessons:
+  - title: What is REST?
+    minutes: 20
+    content: |
+      A website or an app asks, and the backend answers. **REST** is a common way to agree on how to ask.
+
+      Every thing has an address, and the HTTP method says what to do with it.
+
+      | Request | Meaning | Good answer |
+      |---|---|---|
+      | `GET /books` | give me the books | `200 OK` |
+      | `GET /books/5` | give me book 5 | `200 OK` |
+      | `POST /books` | create a book | `201 Created` |
+      | `PUT /books/5` | replace book 5 | `200 OK` |
+      | `DELETE /books/5` | remove book 5 | `204 No Content` |
+
+      The address is a **noun**. The method is the verb. So not `/getBooks` or `/deleteBook?id=5`.
+
+      ## JSON
+
+      The data travels as JSON, a text format that every language can read:
+
+      ```json
+      {
+        "id": 5,
+        "title": "Effective Java",
+        "price": 480
+      }
+      ```
+
+      ## Status codes
+
+      The first digit tells you whose problem it is.
+
+      - `2xx` it worked
+      - `4xx` the **client** did something wrong: `400` bad data, `401` not logged in, `403` not allowed, `404` not found
+      - `5xx` the **server** has a problem
+
+      Don't answer `200 OK` with an error message inside. The client looks at the code first.
+
+      ## Try it
+
+      Write the requests for a library: see all members, add a member, and see the books that member 7 has borrowed.
+  - title: Your first API
+    minutes: 30
+    content: |
+      Go to [start.spring.io](https://start.spring.io), choose Java and Maven, add **Spring Web**, and open the project in your editor. Then write a controller:
+
+      ```java
+      @RestController
+      @RequestMapping("/books")
+      public class BookController {
+
+          private final List<Book> books = new ArrayList<>(List.of(
+                  new Book(1L, "Clean Code", 450),
+                  new Book(2L, "Refactoring", 520)));
+
+          @GetMapping
+          public List<Book> all() {
+              return books;
+          }
+
+          @GetMapping("/{id}")
+          public Book one(@PathVariable Long id) {
+              return books.stream()
+                      .filter(book -> book.id().equals(id))
+                      .findFirst()
+                      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+          }
+
+          @PostMapping
+          @ResponseStatus(HttpStatus.CREATED)
+          public Book add(@RequestBody Book book) {
+              books.add(book);
+              return book;
+          }
+      }
+      ```
+
+      ```java
+      public record Book(Long id, String title, int price) {
+      }
+      ```
+
+      Start the program and open `http://localhost:8080/books`. Spring turns the list into JSON by itself.
+
+      ## What the annotations do
+
+      - `@RestController`: this class answers web requests.
+      - `@GetMapping`, `@PostMapping`: which request belongs to this method.
+      - `@PathVariable`: a part of the address, like the 5 in `/books/5`.
+      - `@RequestBody`: the JSON that was sent.
+
+      The list lives in memory, so it is empty again after a restart. A database solves that soon.
+
+      ## Try it
+
+      Add `DELETE /books/{id}`. What should it answer when the book does not exist?
+  - title: Dependency injection
+    minutes: 25
+    content: |
+      A controller should only speak HTTP. The rules of the bookshop belong in a **service**.
+
+      ```java
+      @Service
+      public class BookService {
+
+          public int priceWithDiscount(Book book) {
+              return book.price() * 90 / 100;
+          }
+      }
+      ```
+
+      The controller needs a service. It could create one with `new BookService()`, but then it is tied to that one class forever. Instead, it **asks** for it:
+
+      ```java
+      @RestController
+      public class BookController {
+
+          private final BookService bookService;
+
+          public BookController(BookService bookService) {
+              this.bookService = bookService;
+          }
+      }
+      ```
+
+      You never write `new BookController(...)`. When the program starts, Spring creates one object of every `@Service`, `@RestController` and `@Repository`, and passes them to the constructors that need them. These objects are called **beans**.
+
+      ## Why is this better?
+
+      1. In a test you can pass a fake service.
+      2. If the service needs a database tomorrow, the controller does not change.
+      3. The constructor shows everything the class needs. If there are nine things, the class does too much.
+
+      ## The usual layers
+
+      ```text
+      Controller   speaks HTTP
+          ↓
+      Service      knows the rules
+          ↓
+      Repository   talks to the database
+      ```
+
+      Each layer only knows the one below it.
+
+      ## Be careful
+
+      There is only **one** object of each bean, and all requests share it. So never keep something about one user in a field of a service.
+
+      ## Try it
+
+      Move the list of books from the controller to a service.
+  - title: Saving to a database
+    minutes: 35
+    content: |
+      Add **Spring Data JPA** and the driver of your database. Then describe the table with a class:
+
+      ```java
+      @Entity
+      @Table(name = "books")
+      public class Book {
+
+          @Id
+          @GeneratedValue(strategy = GenerationType.IDENTITY)
+          private Long id;
+
+          @Column(nullable = false, length = 200)
+          private String title;
+
+          private int price;
+
+          @ManyToOne(fetch = FetchType.LAZY)
+          private Author author;
+
+          // constructors, getters and setters
+      }
+      ```
+
+      ## A repository without code
+
+      ```java
+      public interface BookRepository extends JpaRepository<Book, Long> {
+
+          List<Book> findByPriceLessThan(int price);
+
+          boolean existsByTitle(String title);
+      }
+      ```
+
+      You write only the interface. Spring reads the names of the methods and writes the SQL. `findAll`, `findById`, `save` and `deleteById` are already there.
+
+      ## Don't send entities to the client
+
+      Make a small record with exactly what the client should see:
+
+      ```java
+      public record BookResponse(Long id, String title, String authorName) {
+
+          static BookResponse from(Book book) {
+              return new BookResponse(book.getId(), book.getTitle(), book.getAuthor().getName());
+          }
+      }
+      ```
+
+      Otherwise a new column, like a password, is suddenly visible to everybody.
+
+      ## The N+1 problem
+
+      You load 100 books with one query. For each book you ask for the author, and each one is another query: 101 in total. It works on your laptop and is slow for real users. Load them together:
+
+      ```java
+      @EntityGraph(attributePaths = "author")
+      List<Book> findAll();
+      ```
+
+      Turn on `spring.jpa.show-sql=true` while you learn, and count.
+
+      ## Try it
+
+      Write a repository method that finds all books of one author, sorted by title.
+  - title: Validation and errors
+    minutes: 30
+    content: |
+      Never trust what comes in. Somebody will send an empty title or a price of -5.
+
+      ```java
+      public record BookRequest(
+              @NotBlank @Size(max = 200) String title,
+              @Positive int price) {
+      }
+      ```
+
+      ```java
+      @PostMapping
+      @ResponseStatus(HttpStatus.CREATED)
+      public BookResponse add(@Valid @RequestBody BookRequest request) {
+          return bookService.add(request);
+      }
+      ```
+
+      Without `@Valid`, the rules are never checked. With it, a wrong request gets `400` before your code even runs.
+
+      ## Your own rules
+
+      "This title already exists" is not something an annotation can check. The service does:
+
+      ```java
+      if (bookRepository.existsByTitle(request.title())) {
+          throw new TitleExistsException(request.title());
+      }
+      ```
+
+      ## One place for all errors
+
+      ```java
+      @RestControllerAdvice
+      public class ErrorHandler {
+
+          @ExceptionHandler(TitleExistsException.class)
+          @ResponseStatus(HttpStatus.CONFLICT)
+          public ErrorResponse titleExists(TitleExistsException e) {
+              return new ErrorResponse("TITLE_EXISTS", e.getMessage());
+          }
+      }
+
+      record ErrorResponse(String code, String message) {
+      }
+      ```
+
+      The `code` is for programs, the `message` for people. The code must stay the same, because a website uses it to choose its own text.
+
+      ## What not to send
+
+      Never send a stack trace to the client. It shows how your system is built. Write the details to the log, and answer with a simple `500`.
+
+      ## Try it
+
+      Which status fits each case: a missing title, a book that does not exist, a title that is already taken, a broken database?
+  - title: Transactions
+    minutes: 25
+    content: |
+      Somebody buys a book. Two things must happen: one less in stock, and a new order.
+
+      ```java
+      @Transactional
+      public void buy(Long bookId, Long customerId) {
+          Book book = bookRepository.findById(bookId).orElseThrow();
+          book.setStock(book.getStock() - 1);
+          orderRepository.save(new Order(bookId, customerId));
+      }
+      ```
+
+      If saving the order fails, the stock must go back too. `@Transactional` makes the method **all or nothing**. When it ends normally, everything is saved. When it throws, everything is undone.
+
+      There is no `bookRepository.save(book)`. Inside a transaction, JPA notices that the book changed and saves it by itself.
+
+      ## Three traps
+
+      **1. Checked exceptions.** By default, only a `RuntimeException` undoes the transaction. For an `IOException` you need `@Transactional(rollbackFor = Exception.class)`.
+
+      **2. Calling yourself.** Spring works from the outside of the object. This has no transaction:
+
+      ```java
+      public void buyAll(List<Long> ids) {
+          ids.forEach(id -> buy(id, 1L)); // the annotation on buy() is ignored
+      }
+      ```
+
+      **3. Slow work inside.** A transaction holds a database connection. If you call another website inside it and that takes ten seconds, your connections run out. Do slow things before or after.
+
+      ## Reading
+
+      ```java
+      @Transactional(readOnly = true)
+      public List<BookResponse> all() { ... }
+      ```
+
+      This tells JPA that nothing will change, so it has less work.
+
+      ## Try it
+
+      What happens to the stock if two people buy the last book at exactly the same moment? Find out what `@Version` does.
+  - title: Testing
+    minutes: 30
+    content: |
+      A test is a small program that checks your program. It takes a second to run, and you can run it after every change.
+
+      ## A unit test
+
+      It tests one class, without Spring and without a database.
+
+      ```java
+      class PriceCalculatorTest {
+
+          private final PriceCalculator calculator = new PriceCalculator();
+
+          @Test
+          void membersPayTenPercentLess() {
+              int price = calculator.price(500, true);
+
+              assertThat(price).isEqualTo(450);
+          }
+
+          @Test
+          void othersPayTheFullPrice() {
+              assertThat(calculator.price(500, false)).isEqualTo(500);
+          }
+      }
+      ```
+
+      The name of a test says what should happen. When it fails in six months, the name tells you what is broken.
+
+      ## Faking the rest
+
+      ```java
+      @ExtendWith(MockitoExtension.class)
+      class BookServiceTest {
+
+          @Mock BookRepository bookRepository;
+          @InjectMocks BookService bookService;
+
+          @Test
+          void refusesATitleThatExists() {
+              when(bookRepository.existsByTitle("Clean Code")).thenReturn(true);
+
+              assertThatThrownBy(() -> bookService.add(new BookRequest("Clean Code", 450)))
+                      .isInstanceOf(TitleExistsException.class);
+          }
+      }
+      ```
+
+      ## A web test
+
+      ```java
+      @WebMvcTest(BookController.class)
+      class BookControllerTest {
+
+          @Autowired MockMvc mvc;
+          @MockitoBean BookService bookService;
+
+          @Test
+          void emptyTitleIsRefused() throws Exception {
+              mvc.perform(post("/books")
+                              .contentType(MediaType.APPLICATION_JSON)
+                              .content("{\"title\": \"\", \"price\": 10}"))
+                      .andExpect(status().isBadRequest());
+          }
+      }
+      ```
+
+      ## What is worth testing?
+
+      Test the rules, and the edges of the rules: 59, 60 and 61 for a passing grade of 60. Don't test getters. And when you find a bug, write the test that shows it **before** you fix it. It will never come back unnoticed.
+
+      ## Try it
+
+      Shipping is free from 500, and otherwise it costs 50. Write the tests first, and the method after them.
+class:
+  name: Spring Boot, first class
+  startsInWeeks: 4
+  weeks: 10
+  capacity: 25
+  assignments:
+    - title: Movie API
+      week: 3
+      maxScore: 100
+      penaltyPercent: 20
+      description: |
+        Build an API for movies. Keep them in memory for now.
+
+        | Request | Answer |
+        |---|---|
+        | `GET /movies` | all movies |
+        | `GET /movies/{id}` | one movie, or `404` |
+        | `POST /movies` | `201` with the new movie |
+        | `DELETE /movies/{id}` | `204`, or `404` |
+
+        The controller only speaks HTTP. The list lives in a service.
+
+        Send the link to your repository.
+
+        **Points:** requests work 50, right status codes 30, layers 20.
+    - title: Movies in a database
+      week: 6
+      maxScore: 100
+      penaltyPercent: 20
+      description: |
+        Continue with your movie API.
+
+        - Save movies and directors in a database. A movie has one director.
+        - Refuse a movie without a title, or with a year before 1888.
+        - Refuse a title that already exists with `409`.
+        - All errors look the same: `{"code": "...", "message": "..."}`
+
+        In your answer, explain in two or three sentences how many SQL queries `GET /movies` sends, and how you checked it.
+
+        **Points:** database 40, validation and errors 40, your explanation 20.
+    - title: Tests that find bugs
+      week: 10
+      maxScore: 100
+      description: |
+        Add tests to your movie API:
+
+        - at least four unit tests for the service, with a fake repository
+        - at least three web tests, and two of them for errors
+
+        Then break your own code on purpose in one place. Send the link to the repository, what you broke, and the message of the test that noticed it.
+
+        **Points:** useful tests 60, clear names 20, the broken experiment 20.

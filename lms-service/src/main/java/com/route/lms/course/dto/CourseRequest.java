@@ -7,12 +7,12 @@ import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
-/** Body of create and update. instructorId is only used (and required) when an ADMIN creates a course. */
+// instructorId is only for admins, they must choose who teaches
 public record CourseRequest(
         @NotBlank @Size(min = 3, max = 150) String title,
-        @NotBlank String description,
+        @NotBlank @Size(max = 5000) String description,
         @NotNull CourseLevel level,
         Long prerequisiteId,
-        List<@NotBlank @Size(max = 50) String> tags,
+        @Size(max = 10) List<@NotBlank @Size(max = 50) String> tags,
         Long instructorId) {
 }

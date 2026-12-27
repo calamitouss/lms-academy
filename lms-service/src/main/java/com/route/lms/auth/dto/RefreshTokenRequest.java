@@ -1,9 +1,9 @@
 package com.route.lms.auth.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
-/** Body of refresh and logout. */
-public record RefreshTokenRequest(@NotBlank String refreshToken) {
+public record RefreshTokenRequest(@NotBlank @Size(max = 100) String refreshToken) {
 
     @Override
     public String toString() {

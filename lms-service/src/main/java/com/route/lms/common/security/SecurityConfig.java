@@ -30,11 +30,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-/**
- * Who may call what.
- * Here: public routes, everything else needs a valid token.
- * Roles are on the controllers (@PreAuthorize) and ownership is checked in the services.
- */
 @Configuration
 @EnableMethodSecurity
 @RequiredArgsConstructor
@@ -45,18 +40,19 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService) throws Exception {
         return http
-                // Safe to disable: we use no cookies, so a browser never sends our token by itself
+                // no cookies, so CSRF is not possible
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(routes -> routes
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
                                 "/api/v1/auth/refresh").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/certificates/verify/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/certificates/verify/*",
+                                "/api/v1/catalog", "/api/v1/catalog/*").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
                                 "/actuator/health").permitAll()
                         .anyRequest().authenticated())
-                // These two happen before any controller, so GlobalExceptionHandler cannot answer them
+                // these happen before GlobalExceptionHandler
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, ex) ->
                                 writeError(request, response, ErrorCode.UNAUTHORIZED, "A valid access token is required"))

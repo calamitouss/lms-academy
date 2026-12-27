@@ -37,7 +37,7 @@ public class CohortClosingService {
     private final SubmissionRepository submissionRepository;
     private final CertificateService certificateService;
 
-    /** One transaction: if anything fails for one student, nothing is saved for anybody. */
+    // one transaction: all students or none
     @Transactional
     public CloseCohortResponse close(Long cohortId) {
         Cohort cohort = cohortRepository.findWithCourseById(cohortId)

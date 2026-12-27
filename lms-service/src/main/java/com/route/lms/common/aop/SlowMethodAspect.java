@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 
-/** Logs every service method slower than the limit, without touching the services themselves. */
 @Slf4j
 @Aspect
 @Component

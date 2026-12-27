@@ -17,7 +17,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.time.Instant;
 import java.util.List;
 
-/** The only place that turns exceptions into HTTP responses. */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -28,7 +27,6 @@ public class GlobalExceptionHandler {
         return respond(ex.getCode(), ex.getMessage(), request, ex.getFieldErrors());
     }
 
-    /** A request body with invalid fields (@Valid). */
     @ExceptionHandler(BindException.class)
     ResponseEntity<ApiError> invalidBody(BindException ex, HttpServletRequest request) {
         List<ApiError.FieldError> errors = ex.getFieldErrors().stream()
@@ -37,7 +35,6 @@ public class GlobalExceptionHandler {
         return respond(ErrorCode.VALIDATION_FAILED, "Request validation failed", request, errors);
     }
 
-    /** An invalid query parameter, for example size=500. */
     @ExceptionHandler(HandlerMethodValidationException.class)
     ResponseEntity<ApiError> invalidParameter(HandlerMethodValidationException ex, HttpServletRequest request) {
         List<ApiError.FieldError> errors = ex.getParameterValidationResults().stream()
@@ -53,19 +50,17 @@ public class GlobalExceptionHandler {
         return respond(ErrorCode.MALFORMED_REQUEST, "The request has a missing or wrongly typed value", request, List.of());
     }
 
-    /** The same message for a wrong email and a wrong password, so nobody can discover registered emails. */
+    // same answer for a wrong email and a wrong password
     @ExceptionHandler(AuthenticationException.class)
     ResponseEntity<ApiError> badCredentials(AuthenticationException ex, HttpServletRequest request) {
         return respond(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password", request, List.of());
     }
 
-    /** Thrown by @PreAuthorize when the role is wrong. */
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ApiError> accessDenied(AccessDeniedException ex, HttpServletRequest request) {
         return respond(ErrorCode.FORBIDDEN, "You are not allowed to do this", request, List.of());
     }
 
-    /** Two requests inserted the same unique value at the same moment: the database rejected the second. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ApiError> dataConflict(DataIntegrityViolationException ex, HttpServletRequest request) {
         log.warn("Database constraint violated on {}: {}", request.getRequestURI(), ex.getMostSpecificCause().getMessage());
@@ -74,14 +69,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> other(Exception ex, HttpServletRequest request) {
-        // Spring's own client errors: unknown URL (404), wrong HTTP method (405), missing parameter (400)...
+        // 404, 405 and so on from Spring itself
         if (ex instanceof ErrorResponse springError && springError.getStatusCode().is4xxClientError()) {
             int status = springError.getStatusCode().value();
             ErrorCode code = status == 404 ? ErrorCode.NOT_FOUND : ErrorCode.MALFORMED_REQUEST;
             return ResponseEntity.status(status).body(new ApiError(Instant.now(), status, code.name(),
                     springError.getBody().getDetail(), request.getRequestURI(), List.of()));
         }
-        // The details go to the log only, never to the client
         log.error("Unexpected error on {}", request.getRequestURI(), ex);
         return respond(ErrorCode.INTERNAL_ERROR, "Something went wrong, please try again later", request, List.of());
     }

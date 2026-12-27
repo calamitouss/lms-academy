@@ -36,7 +36,6 @@ public class Enrollment {
     @Column(nullable = false, updatable = false)
     private LocalDateTime enrolledAt;
 
-    /** Empty until the cohort is closed. */
     @Column(precision = 5, scale = 2)
     private BigDecimal finalGrade;
 }

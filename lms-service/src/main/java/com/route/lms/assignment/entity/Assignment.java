@@ -40,6 +40,5 @@ public class Assignment {
     @Column(nullable = false, length = 20)
     private LatePolicy latePolicy;
 
-    /** Only used by FIXED_PENALTY. */
     private Integer penaltyPercent;
 }

@@ -35,10 +35,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * One test per rule, plus the success case.
- * Each rule test also breaks every LATER rule, which proves the order of the checks.
- */
+// each test also breaks the later rules, to check the order
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class EnrollmentServiceTest {
@@ -64,7 +61,7 @@ class EnrollmentServiceTest {
         Course course = Course.builder().id(COURSE).title("Spring Boot").prerequisite(prerequisite).build();
         cohort = Cohort.builder().id(COHORT).name("Feb 2027").course(course).capacity(2).status(CohortStatus.OPEN).build();
 
-        when(cohortRepository.findWithCourseById(COHORT)).thenReturn(Optional.of(cohort));
+        when(cohortRepository.findForEnrollment(COHORT)).thenReturn(Optional.of(cohort));
         when(userRepository.findById(STUDENT))
                 .thenReturn(Optional.of(User.builder().id(STUDENT).fullName("Mona Adel").build()));
         when(enrollmentRepository.save(any())).thenAnswer(call -> call.getArgument(0));

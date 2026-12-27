@@ -1,0 +1,278 @@
+title: Git and GitHub
+level: BEGINNER
+tags: [git, tools]
+description: >-
+  Keep the history of your code, go back when something breaks, and work with other people without
+  overwriting each other. Every developer uses this every day.
+lessons:
+  - title: Why Git?
+    minutes: 10
+    content: |
+      Without Git, a project often looks like this:
+
+      ```text
+      homework.java
+      homework-new.java
+      homework-new-final.java
+      homework-new-final-REALLY.java
+      ```
+
+      Which one works? What is different? Nobody knows.
+
+      Git keeps one file and remembers its **history**. Every time you save a step, Git stores who changed what, when, and why. You can look at any step and go back to it.
+
+      ## Git is not GitHub
+
+      - **Git** is a program on your computer. It keeps the history, and it works without internet.
+      - **GitHub** is a website that stores a copy, so other people can see it and work on it with you.
+
+      ## Set it up once
+
+      ```bash
+      git --version
+      git config --global user.name "Mona Adel"
+      git config --global user.email "mona@example.com"
+      ```
+
+      Your name and email are written into every step you save. On a public project everybody can see them.
+
+      ## Try it
+
+      Install Git, run the three commands with your own details, and check them with `git config --list`.
+  - title: Your first commits
+    minutes: 25
+    content: |
+      A **commit** is one saved step.
+
+      ```bash
+      mkdir calculator
+      cd calculator
+      git init
+      ```
+
+      `git init` starts the history in this folder. Now create a file `Main.java`, and ask Git what it sees:
+
+      ```bash
+      git status
+      ```
+
+      ```text
+      Untracked files:
+        Main.java
+      ```
+
+      ## Two steps: add, then commit
+
+      ```bash
+      git add Main.java
+      git commit -m "Add a method for adding numbers"
+      ```
+
+      Think of a parcel. `add` puts things in the box, and `commit` closes it and writes a label. This way you can change five files and save only the two that belong together.
+
+      ## Looking back
+
+      ```bash
+      git log --oneline   # all commits, one line each
+      git diff            # what changed since the last add
+      ```
+
+      ## Good messages
+
+      | Weak | Better |
+      |---|---|
+      | `update` | `Fix wrong total when the cart is empty` |
+      | `stuff` | `Add a search box to the book list` |
+
+      A test: does the message finish the sentence *"This commit will ..."*? Small commits are easier to explain, and easier to undo.
+
+      ## What never belongs in Git
+
+      Passwords, keys and generated files. Put their names in a file called `.gitignore`:
+
+      ```text
+      .env
+      target/
+      node_modules/
+      ```
+
+      Do this **before** the first commit. Deleting a password later does not remove it from the history.
+
+      ## Try it
+
+      Make three commits in a small project, and read them with `git log --oneline`.
+  - title: Going back
+    minutes: 20
+    content: |
+      Everybody breaks something. First ask: **did I commit it already?**
+
+      ## Not committed yet
+
+      ```bash
+      git restore Main.java            # throw away my changes in this file
+      git restore --staged Main.java   # take it out of the box, keep my changes
+      ```
+
+      Be careful with the first one. Changes you never committed are gone for good.
+
+      ## Already committed
+
+      ```bash
+      git log --oneline
+      ```
+
+      ```text
+      a41c9e2 Change how the discount works
+      7d20b18 Add the discount
+      ```
+
+      ```bash
+      git revert a41c9e2
+      ```
+
+      `revert` makes a **new** commit that does the opposite. The history stays complete, so it is safe when other people already have your commit.
+
+      ## The dangerous one
+
+      ```bash
+      git reset --hard 7d20b18
+      ```
+
+      This moves you back and deletes everything after it, also work you did not commit. Never use it on commits you have already shared.
+
+      ## The last message was wrong
+
+      ```bash
+      git commit --amend -m "A better message"
+      ```
+
+      Only before you push it.
+
+      ## Try it
+
+      Commit a mistake on purpose. Undo it with `git revert` and look at the log: you should see three commits, not one.
+  - title: Branches
+    minutes: 25
+    content: |
+      You want to try something new, but the working version must keep working. Make a **branch**: your own line of commits.
+
+      ```bash
+      git switch -c dark-mode
+      ```
+
+      Everything you commit now is on `dark-mode`. The branch `main` does not change.
+
+      ```bash
+      git switch main        # back to the working version
+      git switch dark-mode   # back to your experiment
+      ```
+
+      ## Bringing it together
+
+      ```bash
+      git switch main
+      git merge dark-mode
+      git branch -d dark-mode
+      ```
+
+      ## Conflicts
+
+      Two branches changed the same line. Git can't know which one is right, so it asks you:
+
+      ```text
+      <<<<<<< HEAD
+      String title = "Books";
+      =======
+      String title = "All books";
+      >>>>>>> dark-mode
+      ```
+
+      Above the `=======` is your current branch, and below it the other one. Then:
+
+      1. Keep the line you want, or write a new one.
+      2. Delete the three marker lines.
+      3. Run the program. A solved conflict can still be a bug.
+      4. `git add` the file, and `git commit`.
+
+      A conflict is not an error. It only means that two people cared about the same line.
+
+      ## Try it
+
+      Make a conflict on purpose: change the same line on two branches, merge them, and solve it.
+  - title: Working on GitHub
+    minutes: 25
+    content: |
+      Create an empty repository on GitHub, and connect your folder to it:
+
+      ```bash
+      git remote add origin https://github.com/your-name/calculator.git
+      git push -u origin main
+      ```
+
+      After this first time, two commands are enough:
+
+      ```bash
+      git pull   # get the new commits of the others
+      git push   # send mine
+      ```
+
+      Pull before you start working. It saves you many conflicts.
+
+      ## Pull requests
+
+      In a team, nobody changes `main` directly.
+
+      1. Make a branch and commit your work.
+      2. `git push -u origin my-branch`
+      3. On GitHub, open a **pull request**. It says: *please look at this, and take it into main.*
+      4. Somebody reads the code and leaves comments.
+      5. You push more commits to the same branch. The pull request updates by itself.
+      6. When everybody is happy, it is merged.
+
+      Keep pull requests small. People read 50 lines carefully. They only scroll through 1000.
+
+      ## A good README
+
+      The first thing people read is `README.md`. It answers three questions:
+
+      - What is this?
+      - How do I run it?
+      - What does it look like? One picture helps a lot.
+
+      If you show your GitHub in your CV, this file is what people will open first.
+
+      ## Try it
+
+      Put a project on GitHub with a README. Then ask a friend to run it using only what you wrote.
+class:
+  name: Git and GitHub, first class
+  startsInWeeks: 1
+  weeks: 4
+  capacity: 40
+  assignments:
+    - title: Tell a story in commits
+      week: 2
+      maxScore: 50
+      penaltyPercent: 10
+      description: |
+        Make a small project with at least **five** commits. It can be any program, or even a recipe in a text file.
+
+        - Every commit is one step, with a message that explains it.
+        - One of the commits undoes an earlier one with `git revert`.
+
+        Send the output of `git log --oneline`, and one sentence about why you used `revert` there.
+
+        **Points:** clear messages 30, small steps 10, revert 10.
+    - title: A project people can run
+      week: 4
+      maxScore: 100
+      description: |
+        Publish a project on GitHub.
+
+        - A README that says what it is and how to run it
+        - A `.gitignore` that fits the project
+        - At least one merged pull request, from your own branch
+
+        Send the link to the repository.
+
+        **Points:** README 40, pull request 40, `.gitignore` and no secrets 20.

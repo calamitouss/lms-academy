@@ -10,7 +10,6 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 
-/** The full course. This is also what is stored in Redis. */
 public record CourseDetailsResponse(
         Long id, String title, String description, CourseLevel level, CourseStatus status,
         Long instructorId, String instructorName, Prerequisite prerequisite,

@@ -38,11 +38,9 @@ public class Submission {
     @Column(nullable = false)
     private boolean late;
 
-    /** What the instructor gave. */
     @Column(precision = 5, scale = 2)
     private BigDecimal score;
 
-    /** The score after the late penalty. */
     @Column(precision = 5, scale = 2)
     private BigDecimal finalScore;
 

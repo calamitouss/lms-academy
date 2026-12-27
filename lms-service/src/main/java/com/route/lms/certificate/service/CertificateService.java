@@ -28,7 +28,6 @@ public class CertificateService {
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    /** Joins the transaction of the caller (closing the cohort). */
     @Transactional
     public void issue(Enrollment enrollment) {
         Certificate certificate = certificateRepository.save(Certificate.builder()
@@ -48,7 +47,6 @@ public class CertificateService {
                 .orElseThrow(() -> BusinessException.notFound("Certificate", code));
     }
 
-    /** 36^8 combinations, so a repeated code is very rare. If it happens, try another one. */
     private String newCode() {
         String code;
         do {

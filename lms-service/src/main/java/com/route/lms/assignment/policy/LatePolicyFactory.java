@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 
-/** Factory pattern: gives the right strategy for a policy, so the services need no if/switch. */
+// Factory: picks the strategy for a policy
 @Component
 public class LatePolicyFactory {
 

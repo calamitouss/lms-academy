@@ -24,7 +24,6 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    /** BCrypt hash, never the real password. */
     @Column(nullable = false, length = 100)
     private String password;
 

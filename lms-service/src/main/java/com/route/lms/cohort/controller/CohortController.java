@@ -26,6 +26,12 @@ public class CohortController {
         return cohortService.open(request);
     }
 
+    @GetMapping("/admin/cohorts")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<CohortResponse> listAll() {
+        return cohortService.listAll();
+    }
+
     @PatchMapping("/admin/cohorts/{id}/status")
     @PreAuthorize("hasRole('ADMIN')")
     public CohortResponse changeStatus(@PathVariable Long id, @Valid @RequestBody CohortStatusRequest request) {

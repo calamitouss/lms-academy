@@ -11,7 +11,6 @@ import java.util.TimeZone;
 public class LmsApplication {
 
     public static void main(String[] args) {
-        // Every date and time in the system is UTC
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         SpringApplication.run(LmsApplication.class, args);
     }

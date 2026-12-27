@@ -19,7 +19,6 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
     @Query("select l.course.id as id, count(l) as total from Lesson l where l.course.id in :courseIds group by l.course.id")
     List<IdCount> countByCourseIds(Collection<Long> courseIds);
 
-    /** One row of a "count per id" query. */
     interface IdCount {
         Long getId();
 

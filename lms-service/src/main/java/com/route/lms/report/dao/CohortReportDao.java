@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-/** Plain JDBC, no JPA. The ? sends the value separately from the SQL, so it can never change the query. */
+// plain JDBC, the ? keeps input out of the SQL
 @Repository
 @RequiredArgsConstructor
 public class CohortReportDao {

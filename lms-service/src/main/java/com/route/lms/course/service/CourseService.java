@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -85,8 +86,7 @@ public class CourseService {
         Course course = findManagedBy(id, user);
         requireNotArchived(course);
         if (lessonRepository.existsByCourseIdAndOrderIndex(id, request.orderIndex())) {
-            throw new BusinessException(ErrorCode.DUPLICATE_ORDER_INDEX,
-                    "This course already has a lesson with orderIndex " + request.orderIndex());
+            throw duplicateOrder(request.orderIndex());
         }
         course.setUpdatedAt(LocalDateTime.now(clock));
         return LessonResponse.from(lessonRepository.save(Lesson.builder()
@@ -96,6 +96,25 @@ public class CourseService {
                 .orderIndex(request.orderIndex())
                 .durationMinutes(request.durationMinutes())
                 .build()));
+    }
+
+    @Transactional
+    @CacheEvict(cacheNames = CacheConfig.COURSES, key = "#id")
+    public LessonResponse updateLesson(Long id, Long lessonId, LessonRequest request, AuthUser user) {
+        Course course = findManagedBy(id, user);
+        requireNotArchived(course);
+        Lesson lesson = lessonRepository.findByIdAndCourseId(lessonId, id)
+                .orElseThrow(() -> BusinessException.notFound("Lesson", lessonId));
+        if (!lesson.getOrderIndex().equals(request.orderIndex())
+                && lessonRepository.existsByCourseIdAndOrderIndex(id, request.orderIndex())) {
+            throw duplicateOrder(request.orderIndex());
+        }
+        lesson.setTitle(request.title());
+        lesson.setContent(request.content());
+        lesson.setOrderIndex(request.orderIndex());
+        lesson.setDurationMinutes(request.durationMinutes());
+        course.setUpdatedAt(LocalDateTime.now(clock));
+        return LessonResponse.from(lesson);
     }
 
     @Transactional
@@ -117,7 +136,6 @@ public class CourseService {
         return changeStatus(course, CourseStatus.ARCHIVED);
     }
 
-    /** Everybody sees PUBLISHED courses. Drafts and archived courses are hidden (404) from everyone else. */
     public CourseDetailsResponse getDetails(Long id, AuthUser user) {
         CourseDetailsResponse course = courseCache.load(id);
         boolean manager = user.isAdmin() || course.instructorId().equals(user.id());
@@ -140,7 +158,7 @@ public class CourseService {
         if (tag != null && !tag.isBlank()) {
             filter = filter.and(CourseFilters.hasTag(tag));
         }
-        // The id makes the order unique, so a course never appears on two pages
+        // the id keeps the order the same on every page
         Sort order = sort.equals("title")
                 ? Sort.by("title", "id")
                 : Sort.by(Sort.Direction.DESC, "createdAt", "id");
@@ -148,7 +166,14 @@ public class CourseService {
                 CourseSummaryResponse::from);
     }
 
-    /** The course, if this user may change it: its own instructor or an admin. */
+    @Transactional(readOnly = true)
+    public List<CourseSummaryResponse> listManaged(AuthUser user) {
+        List<Course> courses = user.isAdmin()
+                ? courseRepository.findAllByOrderByCreatedAtDesc()
+                : courseRepository.findByInstructorIdOrderByCreatedAtDesc(user.id());
+        return courses.stream().map(CourseSummaryResponse::from).toList();
+    }
+
     private Course findManagedBy(Long id, AuthUser user) {
         Course course = courseRepository.findById(id).orElseThrow(() -> BusinessException.notFound("Course", id));
         if (!user.isAdmin() && !course.isTaughtBy(user.id())) {
@@ -157,7 +182,6 @@ public class CourseService {
         return course;
     }
 
-    /** An instructor teaches the course they create. An admin is not an instructor, so they must name one. */
     private User chooseInstructor(CourseRequest request, AuthUser user) {
         if (!user.isAdmin()) {
             return userRepository.getReferenceById(user.id());
@@ -170,7 +194,7 @@ public class CourseService {
                 .orElseThrow(() -> BusinessException.invalidField("instructorId", "must be an existing instructor"));
     }
 
-    /** Also refuses circles such as "A needs B and B needs A", because nobody could ever enroll. */
+    // no circles: A needs B and B needs A
     private Course findPrerequisite(Long prerequisiteId, Long courseId) {
         if (prerequisiteId == null) {
             return null;
@@ -201,6 +225,11 @@ public class CourseService {
         if (course.getStatus() == CourseStatus.ARCHIVED) {
             throw new BusinessException(ErrorCode.COURSE_ARCHIVED, "An archived course cannot be changed");
         }
+    }
+
+    private static BusinessException duplicateOrder(Integer orderIndex) {
+        return new BusinessException(ErrorCode.DUPLICATE_ORDER_INDEX,
+                "This course already has a lesson with orderIndex " + orderIndex);
     }
 
     private static BusinessException titleExists() {

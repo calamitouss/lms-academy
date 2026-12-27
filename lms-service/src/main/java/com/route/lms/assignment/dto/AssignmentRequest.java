@@ -11,10 +11,10 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 
-/** dueAt is in UTC. maxScore stops at 999 because scores are stored as NUMBER(5,2). */
+// dueAt is UTC. Scores are NUMBER(5,2), so 999 is the maximum
 public record AssignmentRequest(
         @NotBlank @Size(max = 200) String title,
-        @NotBlank String description,
+        @NotBlank @Size(max = 10_000) String description,
         @NotNull @Min(1) @Max(999) Integer maxScore,
         @NotNull LocalDateTime dueAt,
         @NotNull LatePolicy latePolicy,

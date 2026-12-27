@@ -7,7 +7,6 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Locale;
 
-/** Small WHERE conditions that are combined depending on which filters the client sent. */
 public final class CourseFilters {
 
     private CourseFilters() {
@@ -18,7 +17,7 @@ public final class CourseFilters {
     }
 
     public static Specification<Course> titleContains(String text) {
-        // % and _ are special in LIKE, so they are escaped and searched as normal characters
+        // % and _ mean something in LIKE
         String pattern = "%" + text.toLowerCase(Locale.ROOT)
                 .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         return (course, query, cb) -> cb.like(cb.lower(course.get("title")), pattern, '\\');

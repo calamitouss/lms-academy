@@ -13,7 +13,7 @@ public record SubmissionResponse(
         BigDecimal score, BigDecimal finalScore, String feedback,
         @JsonInclude(JsonInclude.Include.NON_NULL) String aiFeedbackDraft) {
 
-    /** The AI draft is a help for the instructor, so students never receive it. */
+    // students must not see the AI draft
     public static SubmissionResponse forStudent(Submission s) {
         return create(s, null);
     }

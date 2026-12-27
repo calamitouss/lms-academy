@@ -16,7 +16,6 @@ public class CertificateController {
 
     private final CertificateService certificateService;
 
-    /** Public: an employer can check a certificate without an account. */
     @GetMapping("/verify/{code}")
     @SecurityRequirements
     public CertificateResponse verify(@PathVariable String code) {

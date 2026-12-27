@@ -13,6 +13,8 @@ app:
   admin:
     email: admin@test.com
     password: Password123
+  instructor:
+    email: ""               # tests start with empty tables, so no ready-made courses
   assistant:
     base-url: http://localhost:1
     internal-key: test-key

@@ -4,12 +4,12 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
-/** Every error the API can return, with its HTTP status. */
 @Getter
 @RequiredArgsConstructor
 public enum ErrorCode {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST),
     MALFORMED_REQUEST(HttpStatus.BAD_REQUEST),
+    WRONG_PASSWORD(HttpStatus.BAD_REQUEST),
 
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED),
@@ -36,11 +36,13 @@ public enum ErrorCode {
     COHORT_COMPLETED(HttpStatus.CONFLICT),
     ENROLLMENT_NOT_ACTIVE(HttpStatus.CONFLICT),
     ALREADY_SUBMITTED(HttpStatus.CONFLICT),
+    ASSIGNMENT_HAS_ANSWERS(HttpStatus.CONFLICT),
 
     PREREQUISITE_NOT_MET(HttpStatus.UNPROCESSABLE_ENTITY),
     DEADLINE_PASSED(HttpStatus.UNPROCESSABLE_ENTITY),
 
     RATE_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS),
+    TOO_MANY_LOGINS(HttpStatus.TOO_MANY_REQUESTS),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR),
     ASSISTANT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE);
 

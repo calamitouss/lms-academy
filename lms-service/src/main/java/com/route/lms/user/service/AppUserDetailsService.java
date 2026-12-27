@@ -8,7 +8,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-/** Spring Security calls this at login to find the user and compare the password hash. */
 @Service
 @RequiredArgsConstructor
 public class AppUserDetailsService implements UserDetailsService {

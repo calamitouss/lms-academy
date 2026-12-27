@@ -43,11 +43,11 @@ public class EnrollmentController {
         return enrollmentService.findMine(user.id());
     }
 
-    /** Under /admin, but the instructor of the course may use it too. */
+    // the instructor of the course may use it too
     @GetMapping("/admin/cohorts/{id}/enrollments")
     @PreAuthorize("hasAnyRole('ADMIN', 'INSTRUCTOR')")
     public PageResponse<RosterEntryResponse> roster(@PathVariable Long id,
-                                                    @RequestParam(defaultValue = "0") @Min(0) int page,
+                                                    @RequestParam(defaultValue = "0") @Min(0) @Max(10_000) int page,
                                                     @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
                                                     @AuthenticationPrincipal AuthUser user) {
         return enrollmentService.roster(id, user, page, size);

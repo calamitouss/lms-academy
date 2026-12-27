@@ -19,7 +19,6 @@ public class RefreshToken {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** SHA-256 of the token. The real token is only ever known by the client. */
     @Column(nullable = false, unique = true, length = 64)
     private String token;
 

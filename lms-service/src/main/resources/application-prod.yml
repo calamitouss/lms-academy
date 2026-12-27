@@ -1,5 +1,14 @@
-# The deployed system: no sample data, no SQL in the log
 logging:
   level:
     root: INFO
     org.hibernate.SQL: WARN
+
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 5 # the free cloud database has few connections
+      minimum-idle: 1
+      initialization-fail-timeout: 20000 # try again when the first connection is cut
+
+server:
+  forward-headers-strategy: native # behind nginx

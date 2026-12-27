@@ -16,7 +16,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 
-/** Reads "Authorization: Bearer ..." and tells Spring Security who is calling. */
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
@@ -37,7 +36,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 context.setAuthentication(authentication);
                 SecurityContextHolder.setContext(context);
             } catch (JwtException | IllegalArgumentException e) {
-                // Bad token: continue as an anonymous user. Protected routes then answer 401.
+                // bad token: go on without a user
                 SecurityContextHolder.clearContext();
             }
         }

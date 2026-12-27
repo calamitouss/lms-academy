@@ -14,7 +14,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 
-/** Creates and checks access tokens. */
 @Service
 public class JwtService {
 
@@ -23,7 +22,6 @@ public class JwtService {
     private final Clock clock;
 
     public JwtService(AppProperties properties, Clock clock) {
-        // Fails at startup if the secret is shorter than 32 bytes
         this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(properties.jwt().secret()));
         this.ttl = properties.jwt().accessTokenTtl();
         this.clock = clock;
@@ -41,7 +39,6 @@ public class JwtService {
                 .compact();
     }
 
-    /** Throws JwtException if the token is expired, changed or not ours. */
     public AuthUser parse(String token) {
         Claims claims = Jwts.parser()
                 .verifyWith(key)
