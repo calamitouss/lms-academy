@@ -21,8 +21,6 @@ npm run build    makes the finished files in dist/
 | `useLoad.js`, `useForm.js` | Loading data, and sending a form with its error messages |
 | `...Page.jsx` | One file for each page |
 
-The rules of the look are in [DESIGN.md](../DESIGN.md).
-
 ## In production
 
 `Dockerfile` builds the files and puts them in nginx. `nginx.conf` sends them out, passes `/api` on to the backend,

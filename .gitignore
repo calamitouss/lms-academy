@@ -29,7 +29,7 @@ bin/
 ### Mac OS ###
 .DS_Store
 
-### Route LMS ###
+### Project ###
 target/
 .idea/
 *.iml
@@ -39,8 +39,4 @@ target/
 !.env.example
 .vercel
 *.log
-!docs/*.log
 
-# tools on my computer
-.claude/
-.impeccable/

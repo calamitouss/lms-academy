@@ -1,6 +1,6 @@
 {
     "info": {
-        "name": "Route LMS",
+        "name": "LMS Academy",
         "description": "Choose an environment, then run the requests from top to bottom. Every login saves its token automatically.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
